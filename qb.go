@@ -338,6 +338,7 @@ func (b *SqlBuilder[T]) OrderDescBy(name string, condition ...bool) *SqlBuilder[
 	return b
 }
 func (b *SqlBuilder[T]) Native(sql string, condition ...bool) *SqlBuilder[T] {
+	b.selectStatus = selectDone
 	ctx := b.db.getCtx()
 	if ctx.hasErr() {
 		return b
