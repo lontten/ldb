@@ -17,7 +17,7 @@ package ldb
 import (
 	"reflect"
 
-	"github.com/lontten/lutil/lcutils"
+	"github.com/lontten/lutil/listutil"
 )
 
 type TableConfContext struct {
@@ -77,7 +77,7 @@ func (c *TableConfContext) initAutoPk() {
 	if len(c.allAutoColumnName) == 0 {
 		return
 	}
-	list := lcutils.BoolIntersection(c.allAutoColumnName, c.primaryKeyColumnNames)
+	list := listutil.BoolIntersection(c.allAutoColumnName, c.primaryKeyColumnNames)
 	if len(list) == 0 {
 		c.otherAutoColumnName = c.allAutoColumnName
 		return
@@ -87,7 +87,7 @@ func (c *TableConfContext) initAutoPk() {
 	// 对于 pg的特殊情况，也只取第一个字段，其他字段放在 otherAutoColumnName，不影响 ldb正常使用
 	c.autoPrimaryKeyColumnName = list[0]
 
-	c.otherAutoColumnName = lcutils.BoolDiff(c.allAutoColumnName, list[:1])
+	c.otherAutoColumnName = listutil.BoolDiff(c.allAutoColumnName, list[:1])
 	return
 }
 
