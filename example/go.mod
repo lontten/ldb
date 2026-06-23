@@ -4,10 +4,10 @@ go 1.25.0
 
 replace github.com/lontten/ldb/v2 => ../
 
-require github.com/lontten/ldb/v2 v2.23.15
+require github.com/lontten/ldb/v2 v2.24.2
 
 require (
-	github.com/go-sql-driver/mysql v1.9.3
+	github.com/go-sql-driver/mysql v1.10.0
 	github.com/lontten/lcore/v2 v2.23.0
 )
 
@@ -21,7 +21,7 @@ require (
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/shopspring/decimal v1.4.0 // indirect
 	golang.org/x/exp v0.0.0-20260611194520-c48552f49976 // indirect
-	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/text v0.38.0 // indirect
 	gorm.io/gorm v1.31.1 // indirect
 	gorm.io/plugin/soft_delete v1.2.1 // indirect
 )
