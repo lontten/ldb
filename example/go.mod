@@ -8,7 +8,7 @@ require github.com/lontten/ldb/v2 v2.24.2
 
 require (
 	github.com/go-sql-driver/mysql v1.10.0
-	github.com/lontten/lcore/v2 v2.23.0
+	github.com/lontten/lcore/v2 v2.23.1
 )
 
 require (
@@ -17,7 +17,7 @@ require (
 	github.com/jackc/pgx/v5 v5.10.0 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
-	github.com/lontten/lutil v0.2.1 // indirect
+	github.com/lontten/lutil v0.3.0 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/shopspring/decimal v1.4.0 // indirect
 	golang.org/x/exp v0.0.0-20260611194520-c48552f49976 // indirect

@@ -22,10 +22,10 @@ github.com/jinzhu/now v1.1.1/go.mod h1:d3SSVoowX0Lcu0IBviAWJpolVfI5UJVZZ7cO71lE/
 github.com/jinzhu/now v1.1.4/go.mod h1:d3SSVoowX0Lcu0IBviAWJpolVfI5UJVZZ7cO71lE/z8=
 github.com/jinzhu/now v1.1.5 h1:/o9tlHleP7gOFmsnYNz3RGnqzefHA47wQpKrrdTIwXQ=
 github.com/jinzhu/now v1.1.5/go.mod h1:d3SSVoowX0Lcu0IBviAWJpolVfI5UJVZZ7cO71lE/z8=
-github.com/lontten/lcore/v2 v2.23.0 h1:62KKTOG7TmG7v9Ho0OGDzAQl8NKu6CYGEuPECRKsZyI=
-github.com/lontten/lcore/v2 v2.23.0/go.mod h1:QuWt4Xn0JdSPWXpdFgYhWECBjG1ojz0vRi5tLhv0ScI=
-github.com/lontten/lutil v0.2.1 h1:FqkWrLS/DD27R5Hy8d3vRg2/xJgI7WFZ+DhN73orN70=
-github.com/lontten/lutil v0.2.1/go.mod h1:P7KjugGKeISwD1CeZdfVsbcHRp2k3iNGJrpVti36Uuo=
+github.com/lontten/lcore/v2 v2.23.1 h1:oTZ46RkUrSAjSlfsIgKctf+rGCgC+tieLp/s6lvZ7wY=
+github.com/lontten/lcore/v2 v2.23.1/go.mod h1:QuWt4Xn0JdSPWXpdFgYhWECBjG1ojz0vRi5tLhv0ScI=
+github.com/lontten/lutil v0.3.0 h1:H1CjRINLPKkBaJNNrRW3q9rBpQuBQT7FldwSajOitbw=
+github.com/lontten/lutil v0.3.0/go.mod h1:mDysCKTDVi/exc+CtjSc5f4Fyk7HzhepKlb5xW9aTq4=
 github.com/mattn/go-sqlite3 v1.14.3/go.mod h1:WVKg1VTActs4Qso6iwGbiFih2UIHo0ENGwNd0Lj+XmI=
 github.com/mattn/go-sqlite3 v1.14.22 h1:2gZY6PC6kBnID23Tichd1K+Z0oS6nE/XwU+Vz/5o4kU=
 github.com/mattn/go-sqlite3 v1.14.22/go.mod h1:Uh1q+B4BYcTPb+yiD3kU8Ct7aC0hY9fxUwlHK0RXw+Y=
