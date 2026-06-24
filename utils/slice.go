@@ -2,6 +2,8 @@ package utils
 
 import "reflect"
 
+// ToSliceValue 将 reflect.Value 表示的切片转为 []reflect.Value，元素顺序与源切片一致。
+// v 须为 slice 类型，否则 Len/Index 会 panic。
 func ToSliceValue(v reflect.Value) []reflect.Value {
 	l := v.Len()
 	arr := make([]reflect.Value, l)
@@ -11,6 +13,8 @@ func ToSliceValue(v reflect.Value) []reflect.Value {
 	return arr
 }
 
+// ToSlice 将 reflect.Value 表示的切片转为 []any，元素顺序与源切片一致。
+// v 须为 slice 类型，否则 Len/Index 会 panic。
 func ToSlice(v reflect.Value) []any {
 	l := v.Len()
 	arr := make([]any, l)
@@ -20,6 +24,7 @@ func ToSlice(v reflect.Value) []any {
 	return arr
 }
 
+// Contains 判断 list 中是否包含字符串 s。
 func Contains(list []string, s string) bool {
 	for _, a := range list {
 		if a == s {
@@ -29,6 +34,7 @@ func Contains(list []string, s string) bool {
 	return false
 }
 
+// Find 在 list 中查找 s，找到返回下标，否则返回 -1。
 func Find(list []string, s string) int {
 	for i, a := range list {
 		if a == s {
@@ -38,7 +44,7 @@ func Find(list []string, s string) int {
 	return -1
 }
 
-// Diff 计算 list1 与 list2 的差集（list1 - list2），有去重逻辑。
+// Diff 计算 list1 与 list2 的差集（list1 - list2），结果去重；遍历 map 导致输出顺序不固定。
 func Diff[T comparable](list1, list2 []T) []T {
 	set1 := make(map[T]struct{}, len(list1))
 	for _, e := range list1 {
@@ -54,7 +60,7 @@ func Diff[T comparable](list1, list2 []T) []T {
 	return result
 }
 
-// Intersection 计算 list1 与 list2 的交集，有去重逻辑；结果按 list2 中首次出现的顺序排列。
+// Intersection 计算 list1 与 list2 的交集，结果去重；顺序按 list2 中首次出现的顺序。
 func Intersection[T comparable](list1, list2 []T) []T {
 	set1 := make(map[T]struct{}, len(list1))
 	for _, e := range list1 {
@@ -75,19 +81,15 @@ func Intersection[T comparable](list1, list2 []T) []T {
 	return result
 }
 
-// HasDuplicate 检测字符串切片中是否存在重复元素
-// 返回：bool - 有重复返回true，无重复返回false
+// HasDuplicate 检测 list 中是否存在重复字符串。
+// 有重复时返回 (true, 首个重复的字符串)，否则返回 (false, "")。
 func HasDuplicate(list []string) (bool, string) {
-	// 定义map记录已出现的字符串，key为字符串，value用空结构体节省内存
 	seen := make(map[string]struct{}, len(list))
-	// 遍历切片中的每个字符串
 	for _, s := range list {
-		// 检查当前字符串是否已在map中
 		if _, exists := seen[s]; exists {
-			return true, s // 存在重复，直接返回true
+			return true, s
 		}
 		seen[s] = struct{}{}
 	}
-	// 遍历完成无重复，返回false
 	return false, ""
 }
