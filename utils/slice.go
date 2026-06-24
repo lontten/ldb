@@ -38,6 +38,43 @@ func Find(list []string, s string) int {
 	return -1
 }
 
+// Diff 计算 list1 与 list2 的差集（list1 - list2），有去重逻辑。
+func Diff[T comparable](list1, list2 []T) []T {
+	set1 := make(map[T]struct{}, len(list1))
+	for _, e := range list1 {
+		set1[e] = struct{}{}
+	}
+	for _, e := range list2 {
+		delete(set1, e)
+	}
+	result := make([]T, 0, len(set1))
+	for e := range set1 {
+		result = append(result, e)
+	}
+	return result
+}
+
+// Intersection 计算 list1 与 list2 的交集，有去重逻辑；结果按 list2 中首次出现的顺序排列。
+func Intersection[T comparable](list1, list2 []T) []T {
+	set1 := make(map[T]struct{}, len(list1))
+	for _, e := range list1 {
+		set1[e] = struct{}{}
+	}
+	result := make([]T, 0)
+	seen := make(map[T]struct{})
+	for _, e := range list2 {
+		if _, ok := set1[e]; !ok {
+			continue
+		}
+		if _, dup := seen[e]; dup {
+			continue
+		}
+		seen[e] = struct{}{}
+		result = append(result, e)
+	}
+	return result
+}
+
 // HasDuplicate 检测字符串切片中是否存在重复元素
 // 返回：bool - 有重复返回true，无重复返回false
 func HasDuplicate(list []string) (bool, string) {

@@ -18,7 +18,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/lontten/lutil/strutil"
+	"github.com/lontten/ldb/v2/utils"
 	"github.com/pkg/errors"
 )
 
@@ -86,7 +86,7 @@ func (w *WhereBuilder) parsePkClause(not bool, primaryKeyColumnNames ...string) 
 				if cv.isSoftDel || cv.isZero {
 					continue
 				}
-				if strutil.StrContainsAny(cv.columnName, primaryKeyColumnNames...) {
+				if utils.Contains(primaryKeyColumnNames, cv.columnName) {
 					nw2.fieldValue(cv.columnName, cv.value)
 				}
 			}
@@ -104,7 +104,7 @@ func (w *WhereBuilder) parsePkClause(not bool, primaryKeyColumnNames ...string) 
 				if cv.isSoftDel || cv.isZero {
 					continue
 				}
-				if strutil.StrContainsAny(cv.columnName, primaryKeyColumnNames...) {
+				if utils.Contains(primaryKeyColumnNames, cv.columnName) {
 					nw2.fieldValue(cv.columnName, cv.value)
 				}
 			}
