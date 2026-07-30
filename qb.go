@@ -52,6 +52,8 @@ type SqlBuilder[T any] struct {
 	countField   string // 分页时，用于查询总数的字段，默认为 *
 	fakeTotalNum int64  // 分页-假数据总数，分页时，跳过查询，直接使用这个总数;默认-1，表示未设置
 	noGetList    bool   // 分页-不返回数据，分页时，只查询数量，不返回数据列表;默认false，表示需要获取数据
+	limit        *int64
+	offset       *int64
 
 	// 其他部分
 	otherSqlBuilder *strings.Builder
@@ -84,6 +86,12 @@ func (b *SqlBuilder[T]) initSelectSql() {
 	b.query = b.selectQuery.String() + " " + b.otherSqlBuilder.String()
 	if len(b.orderTokens) > 0 {
 		b.query = b.query + " ORDER BY " + escapeJoin(dialect.escapeIdentifier, b.orderTokens, " ,")
+	}
+	if b.limit != nil {
+		b.query = b.query + " LIMIT " + strconv.FormatInt(*b.limit, 10)
+	}
+	if b.offset != nil {
+		b.query = b.query + " OFFSET " + strconv.FormatInt(*b.offset, 10)
 	}
 	b.args = append(b.selectArgs, b.otherSqlArgs...)
 }
@@ -365,7 +373,11 @@ func (b *SqlBuilder[T]) Limit(num int64, condition ...bool) *SqlBuilder[T] {
 			return b
 		}
 	}
-	b.otherSqlBuilder.WriteString(" LIMIT " + strconv.FormatInt(num, 10))
+	if b.pageConfig != nil {
+		ctx.err = errors.New("Limit/Offset and Page cannot be used together")
+		return b
+	}
+	b.limit = types.NewInt64(num)
 	return b
 }
 
@@ -381,7 +393,11 @@ func (b *SqlBuilder[T]) Offset(num int64, condition ...bool) *SqlBuilder[T] {
 			return b
 		}
 	}
-	b.otherSqlBuilder.WriteString(" OFFSET " + strconv.FormatInt(num, 10))
+	if b.pageConfig != nil {
+		ctx.err = errors.New("Limit/Offset and Page cannot be used together")
+		return b
+	}
+	b.offset = types.NewInt64(num)
 	return b
 }
 

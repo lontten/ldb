@@ -34,6 +34,10 @@ func (b *SqlBuilder[T]) ScanPage(dest *[]T) (dto PageResult[T], err error) {
 		err = errors.New("no set pageConfig")
 		return
 	}
+	if b.limit != nil || b.offset != nil {
+		err = errors.New("Limit/Offset and Page cannot be used together")
+		return
+	}
 	var total int64
 	var pageSize = b.pageConfig.pageSize
 	var pageIndex = b.pageConfig.pageIndex
@@ -137,6 +141,10 @@ func (b *SqlBuilder[T]) ScanPageP(dest *[]*T) (dto PageResultP[T], err error) {
 	}
 	if b.pageConfig == nil {
 		err = errors.New("no set pageConfig")
+		return
+	}
+	if b.limit != nil || b.offset != nil {
+		err = errors.New("Limit/Offset and Page cannot be used together")
 		return
 	}
 	var total int64

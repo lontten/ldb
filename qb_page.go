@@ -52,8 +52,13 @@ func (b *SqlBuilder[T]) NoGetList(conditions ...bool) *SqlBuilder[T] {
 }
 
 func (b *SqlBuilder[T]) Page(pageIndex int64, pageSize int64) *SqlBuilder[T] {
+	ctx := b.db.getCtx()
 	if pageSize < 1 || pageIndex < 1 {
-		b.db.getCtx().err = errors.New("pageSize,pageIndex must be greater than 0")
+		ctx.err = errors.New("pageSize,pageIndex must be greater than 0")
+	}
+	if b.limit != nil || b.offset != nil {
+		ctx.err = errors.New("Limit/Offset and Page cannot be used together")
+		return b
 	}
 	b.pageConfig = &PageConfig{
 		pageSize:  pageSize,
