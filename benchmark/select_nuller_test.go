@@ -23,7 +23,7 @@ func BenchmarkSelectNuller_ldb(b *testing.B) {
 
 	// 执行b.N次（基准测试核心循环）
 	for i := 0; i < b.N; i++ {
-		_, err := ldb.List[User](DB, ldb.W().Eq("1", 1))
+		_, err := ldb.List[User](DB, nil, ldb.E().AllowFullTableOp())
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}

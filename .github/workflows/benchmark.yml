@@ -27,7 +27,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v4
         with:
-          go-version: '1.24'
+          go-version: '1.25'
 
       - name: Wait for PostgreSQL
         run: |
@@ -58,7 +58,7 @@ jobs:
         env:
           DATABASE_URL: "postgres://postgres:postgres@localhost:5432/benchmark_test?sslmode=disable"
         run: |
-          set -e
+          set -euo pipefail
           chmod +x ./scripts/benchstat2md_enhanced.py
           go test -bench=. -benchmem -benchtime=5s -count=6 -timeout 30m -run=^$ ./... 2>&1 | tee benchmark_results.txt
           $HOME/go/bin/benchstat benchmark_results.txt > benchmark_summary.txt

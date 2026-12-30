@@ -49,6 +49,13 @@ func (UserZero) TableName() string {
 	return "users"
 }
 
+const seededUsers = 50000
+
+// rowID 把循环下标映射到预置行 id，范围 1..seededUsers。
+func rowID(i int) int64 {
+	return int64(i%seededUsers) + 1
+}
+
 func InsertUsers(count int, b *testing.B) {
 	if count <= 0 {
 		return // 无需插入

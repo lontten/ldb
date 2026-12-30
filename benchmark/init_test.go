@@ -2,7 +2,9 @@ package benchmark
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -19,12 +21,14 @@ var GDB *gorm.DB
 var XDB *xorm.Engine
 
 func init() {
-	conf := ldb.PgConf{
-		Host:     "localhost",
-		Port:     "5432",
-		DbName:   "benchmark_test",
-		User:     "postgres",
-		Password: "postgres",
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		panic("DATABASE_URL is required")
+	}
+
+	conf, err := pgConfFromURL(dsn)
+	if err != nil {
+		panic(fmt.Sprintf("parse DATABASE_URL: %v", err))
 	}
 	db, err := ldb.Connect(conf, &ldb.PoolConf{
 		MaxIdleCount: 10,               // 设置最大空闲连接数
@@ -33,47 +37,67 @@ func init() {
 		MaxIdleTime:  10 * time.Minute, // 设置连接的最大空闲时间
 	})
 	if err != nil {
-		fmt.Println("init ldb error:", err.Error())
-		return
+		panic(fmt.Sprintf("init ldb: %v", err))
 	}
 	DB = db
 
-	gdb, err := gorm.Open(postgres.Open(os.Getenv("DATABASE_URL")), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+	// 单条写入不包默认事务，与 ldb / xorm 的单语句写入对齐。
+	gdb, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		Logger:                 logger.Default.LogMode(logger.Silent),
+		SkipDefaultTransaction: true,
 	})
 	if err != nil {
-		fmt.Println("init gorm error:", err.Error())
-		return
+		panic(fmt.Sprintf("init gorm: %v", err))
 	}
-	// 获取底层sql.DB对象以设置连接池
 	sqlDB, err := gdb.DB()
 	if err != nil {
-		fmt.Println("init gorm error:", err.Error())
-		return
+		panic(fmt.Sprintf("init gorm: %v", err))
 	}
-	// 设置连接池参数
-	// 设置最大打开连接数
 	sqlDB.SetMaxOpenConns(20)
-	// 设置最大空闲连接数
 	sqlDB.SetMaxIdleConns(10)
-	// 设置连接的最大生存期
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
-	// 设置连接的最大空闲时间
 	sqlDB.SetConnMaxIdleTime(10 * time.Minute)
 	GDB = gdb
 
-	engine, err := xorm.NewEngine("postgres", os.Getenv("DATABASE_URL"))
+	engine, err := xorm.NewEngine("postgres", dsn)
 	if err != nil {
-		fmt.Println("init xorm error:", err.Error())
-		return
+		panic(fmt.Sprintf("init xorm: %v", err))
 	}
-	// 设置最大打开连接数 (0表示无限制)
+	if err := engine.Ping(); err != nil {
+		panic(fmt.Sprintf("init xorm: %v", err))
+	}
 	engine.SetMaxOpenConns(20)
-	// 设置最大空闲连接数
 	engine.SetMaxIdleConns(10)
-	// 设置连接的最大生存期
 	engine.SetConnMaxLifetime(30 * time.Minute)
-	// 设置连接的最大空闲时间
 	engine.SetConnMaxIdleTime(10 * time.Minute)
 	XDB = engine
+}
+
+// pgConfFromURL 把 DATABASE_URL 转成 ldb.PgConf。
+// 查询参数原样放进 Other，避免 ldb 在 Other 为空时自行加上 TimeZone。
+func pgConfFromURL(dsn string) (ldb.PgConf, error) {
+	u, err := url.Parse(dsn)
+	if err != nil {
+		return ldb.PgConf{}, err
+	}
+	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
+		return ldb.PgConf{}, fmt.Errorf("unsupported scheme %q", u.Scheme)
+	}
+	password, _ := u.User.Password()
+	port := u.Port()
+	if port == "" {
+		port = "5432"
+	}
+	other := strings.ReplaceAll(u.RawQuery, "&", " ")
+	if other == "" {
+		other = "sslmode=disable"
+	}
+	return ldb.PgConf{
+		Host:     u.Hostname(),
+		Port:     port,
+		DbName:   strings.TrimPrefix(u.Path, "/"),
+		User:     u.User.Username(),
+		Password: password,
+		Other:    other,
+	}, nil
 }
