@@ -1,6 +1,5 @@
 name: Benchmark
 
-
 on:
   push:
   pull_request:
@@ -9,7 +8,7 @@ jobs:
   benchmark:
     runs-on: ubuntu-latest
     permissions:
-      contents: write  # 授予写入权限以更新README
+      contents: write
     services:
       postgres:
         image: postgres:17
@@ -76,22 +75,41 @@ jobs:
             benchmark_summary.md
           retention-days: 3
 
-      # 更新README中的基准测试结果
-      - name: Update README with benchmark results
+      # 只在 benchmark 分支的 push 上，把结果页发布到 benchmark-results。
+      # 不改 benchmark 分支自己的 README，也不把 main merge 进来。
+      - name: Build results README
         if: github.event_name == 'push' && github.ref == 'refs/heads/benchmark'
         run: |
           chmod +x ./scripts/update_benchmark.py
           ./scripts/update_benchmark.py
 
-      # 提交并推送更新后的README
-      - name: Commit and push README update
+      - name: Publish README to benchmark-results
         if: github.event_name == 'push' && github.ref == 'refs/heads/benchmark'
         run: |
-          # 配置Git用户信息
-          git config --global user.name 'GitHub Actions'
-          git config --global user.email 'actions@github.com'
-          # 添加并提交README更新（无变化则不提交）
+          set -euo pipefail
+          git config user.name 'GitHub Actions'
+          git config user.email 'actions@github.com'
+          git fetch origin benchmark-results || true
+
+          RESULTS_DIR="$RUNNER_TEMP/benchmark-results"
+          if git rev-parse --verify origin/benchmark-results >/dev/null 2>&1; then
+            git worktree add "$RESULTS_DIR" origin/benchmark-results
+            cd "$RESULTS_DIR"
+            git checkout -B benchmark-results
+          else
+            git worktree add --detach "$RESULTS_DIR"
+            cd "$RESULTS_DIR"
+            git checkout --orphan benchmark-results
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          # 结果分支只保留 README.md
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp "$GITHUB_WORKSPACE/benchmark_results_page.md" README.md
           git add README.md
-          git commit -m "Update benchmark results in README" || echo "No changes to commit"
-          # 推送到benchmark分支
-          git push origin benchmark
+          if git diff --cached --quiet; then
+            echo "No README changes to publish"
+            exit 0
+          fi
+          git commit -m "Update benchmark results"
+          git push origin HEAD:benchmark-results
