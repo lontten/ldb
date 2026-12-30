@@ -4,6 +4,8 @@
 
 Go 轻量 ORM，基于 `database/sql`，支持 **MySQL** 与 **PostgreSQL**。v2 采用泛型函数式 API。
 
+基准测试结果见 [benchmark-results](https://github.com/lontten/ldb/blob/benchmark-results/README.md)。
+
 ## 安装
 
 ```bash
