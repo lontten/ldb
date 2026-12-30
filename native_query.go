@@ -15,7 +15,6 @@
 package ldb
 
 import (
-	"errors"
 	"fmt"
 	"reflect"
 
@@ -33,7 +32,7 @@ func NativeQuery[T any](db Engine, query string, args ...any) *NativeQueryContex
 	for i, arg := range args {
 		isNil := utils.IsNil(arg)
 		if isNil {
-			db.getCtx().err = errors.New(fmt.Sprintf("args[%v] is nil", i))
+			db.getCtx().err = fmt.Errorf("args[%v] is nil", i)
 		}
 	}
 	query, args, err := processNativeExIn(query, args...)

@@ -26,7 +26,6 @@ type parseFun func(c Clause) (string, error)
 type Clause struct {
 	Type  clauseType
 	query string
-	pks   []string // 多主键情况，主键字段名称列表
 	args  []any
 }
 
@@ -73,7 +72,6 @@ func (w *WhereBuilder) fieldValue(name string, v field.Value, condition ...bool)
 
 	switch v.Type {
 	case field.None:
-		break
 	case field.Null:
 		w.andWheres = append(w.andWheres, WhereBuilder{
 			clause: &Clause{
@@ -81,7 +79,6 @@ func (w *WhereBuilder) fieldValue(name string, v field.Value, condition ...bool)
 				query: name,
 			},
 		})
-		break
 	case field.Now:
 		w.andWheres = append(w.andWheres, WhereBuilder{
 			clause: &Clause{
@@ -90,7 +87,6 @@ func (w *WhereBuilder) fieldValue(name string, v field.Value, condition ...bool)
 				args:  []any{time.Now()},
 			},
 		})
-		break
 	case field.UnixSecond:
 		w.andWheres = append(w.andWheres, WhereBuilder{
 			clause: &Clause{
@@ -99,7 +95,6 @@ func (w *WhereBuilder) fieldValue(name string, v field.Value, condition ...bool)
 				args:  []any{strconv.Itoa(time.Now().Second())},
 			},
 		})
-		break
 
 	case field.UnixMilli:
 		w.andWheres = append(w.andWheres, WhereBuilder{
@@ -109,7 +104,6 @@ func (w *WhereBuilder) fieldValue(name string, v field.Value, condition ...bool)
 				args:  []any{strconv.FormatInt(time.Now().UnixMilli(), 10)},
 			},
 		})
-		break
 	case field.UnixNano:
 		w.andWheres = append(w.andWheres, WhereBuilder{
 			clause: &Clause{
@@ -118,7 +112,6 @@ func (w *WhereBuilder) fieldValue(name string, v field.Value, condition ...bool)
 				args:  []any{strconv.FormatInt(time.Now().UnixNano(), 10)},
 			},
 		})
-		break
 	case field.Val:
 		w.andWheres = append(w.andWheres, WhereBuilder{
 			clause: &Clause{
@@ -127,7 +120,6 @@ func (w *WhereBuilder) fieldValue(name string, v field.Value, condition ...bool)
 				args:  []any{v.Value},
 			},
 		})
-		break
 	case field.Expression:
 		w.andWheres = append(w.andWheres, WhereBuilder{
 			clause: &Clause{
@@ -136,9 +128,7 @@ func (w *WhereBuilder) fieldValue(name string, v field.Value, condition ...bool)
 				args:  []any{v.Value},
 			},
 		})
-		break
 	default:
-		break
 	}
 	return w
 }

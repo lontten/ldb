@@ -603,11 +603,12 @@ func (b *SqlBuilder[T]) _like(key *string, likeType int, fields ...string) *SqlB
 	}
 	var args []any
 	var k = ""
-	if likeType == 1 {
+	switch likeType {
+	case 1:
 		k = "%" + *key + "%"
-	} else if likeType == 2 {
+	case 2:
 		k = "%" + *key
-	} else if likeType == 3 {
+	case 3:
 		k = *key + "%"
 	}
 

@@ -24,18 +24,52 @@ func Camel2Case(name string) string {
 	return buffer.String()
 }
 
+// titleWords 把每个单词的首字母改成 title case，其余字母保持原样。
+// 行为与已废弃的 strings.Title 一致，供列名转换使用。
+func titleWords(s string) string {
+	prev := ' '
+	return strings.Map(func(r rune) rune {
+		if isTitleSeparator(prev) {
+			prev = r
+			return unicode.ToTitle(r)
+		}
+		prev = r
+		return r
+	}, s)
+}
+
+func isTitleSeparator(r rune) bool {
+	if r <= 0x7F {
+		switch {
+		case '0' <= r && r <= '9':
+			return false
+		case 'a' <= r && r <= 'z':
+			return false
+		case 'A' <= r && r <= 'Z':
+			return false
+		case r == '_':
+			return false
+		}
+		return true
+	}
+	if unicode.IsLetter(r) || unicode.IsDigit(r) {
+		return false
+	}
+	return unicode.IsSpace(r)
+}
+
 // 下划线写法转为大驼峰写法
 func Case2BigCamel(name string) string {
-	name = strings.Replace(name, "_", " ", -1)
-	name = strings.Title(name)
-	return strings.Replace(name, " ", "", -1)
+	name = strings.ReplaceAll(name, "_", " ")
+	name = titleWords(name)
+	return strings.ReplaceAll(name, " ", "")
 }
 
 // 下划线写法转为小驼峰写法
 func Case2SmallCamel(name string) string {
-	name = strings.Replace(name, "_", " ", -1)
-	name = strings.Title(name)
-	camel := strings.Replace(name, " ", "", -1)
+	name = strings.ReplaceAll(name, "_", " ")
+	name = titleWords(name)
+	camel := strings.ReplaceAll(name, " ", "")
 	return Lcfirst(camel)
 }
 

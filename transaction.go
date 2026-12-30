@@ -154,7 +154,6 @@ func TransactionPanic(db Engine, fn func(tx Engine)) {
 			default:
 				panic(fmt.Errorf("%v", err))
 			}
-			return
 		}
 	}()
 

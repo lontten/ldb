@@ -68,10 +68,6 @@ func (d *MysqlDialect) queryBatch(query string) string {
 	return query
 }
 
-func (d *MysqlDialect) prepare(query string) string {
-	return query
-}
-
 func (d *MysqlDialect) exec(query string, args ...any) (string, []any) {
 	return query, args
 }
@@ -139,16 +135,12 @@ func (d *MysqlDialect) tableInsertGen() {
 	switch ctx.insertType {
 	case insert_type.Err:
 		query.WriteString("INSERT INTO ")
-		break
 	case insert_type.Ignore:
 		query.WriteString("INSERT IGNORE ")
-		break
 	case insert_type.Update:
 		query.WriteString("INSERT INTO ")
-		break
 	case insert_type.Replace:
 		query.WriteString("REPLACE INTO ")
-		break
 	}
 	query.WriteString(d.escapeIdentifier(ctx.tableName))
 
@@ -248,9 +240,7 @@ func (d *MysqlDialect) tableInsertGen() {
 			query.WriteString(ctx.autoPrimaryKeyColumnName)
 			query.WriteString(")")
 		}
-		break
 	default:
-		break
 	}
 
 	query.WriteString(";")

@@ -15,77 +15,12 @@
 package ldb
 
 import (
-	"reflect"
 	"strconv"
 	"time"
 
 	"github.com/lontten/ldb/v2/field"
 	"github.com/pkg/errors"
 )
-
-// init 逻辑删除、租户
-func (d *MysqlDialect) initExtra() {
-	//if err := ldb.ctx.err; err != nil {
-	//	return
-	//}
-	//
-	//if ldb.ctx.ormConf.LogicDeleteYesSql != "" {
-	//	ldb.whereTokens = append(ldb.whereTokens, ldb.ctx.ormConf.LogicDeleteYesSql)
-	//}
-	//
-	//if ldb.ctx.ormConf.TenantIdFieldName != "" {
-	//	ldb.whereTokens = append(ldb.whereTokens, ldb.ctx.ormConf.TenantIdFieldName)
-	//	ldb.args = append(ldb.args, ldb.ctx.ormConf.TenantIdValueFun())
-	//}
-	//
-	//var sb strings.QueryBuild
-	//sb.WriteString(ldb.whereSql)
-	//
-	//if len(ldb.orderByTokens) > 0 {
-	//	sb.WriteString(" ORDER BY ")
-	//	sb.WriteString(strings.Join(ldb.orderByTokens, ","))
-	//}
-	//if ldb.limit > 0 {
-	//	sb.WriteString(" LIMIT ? ")
-	//	ldb.args = append(ldb.args, ldb.limit)
-	//}
-	//if ldb.offset > 0 {
-	//	sb.WriteString(" OFFSET ? ")
-	//	ldb.args = append(ldb.args, ldb.offset)
-	//}
-	//ldb.whereSql = sb.String()
-
-}
-
-// -------------------------utils------------------------
-// 获取comp 的 cv
-// 排除 nil 字段
-func getCompCV(v any, c *OrmConf) ([]string, []field.Value, error) {
-	value := reflect.ValueOf(v)
-	_, value, err := basePtrDeepValue(value)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return getCompValueCV(value)
-}
-
-// 排除 nil 字段
-func getCompValueCV(v reflect.Value) ([]string, []field.Value, error) {
-	if !isCompType(v.Type()) {
-		return nil, nil, errors.New("getvcv not comp")
-	}
-	err := checkCompFieldVS(v)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	cv := getStructCVMap(v)
-	if len(cv.columns) < 1 {
-		return nil, nil, errors.New("where model valid field need ")
-	}
-	return cv.columns, cv.columnValues, nil
-}
 
 //------------------------gen-sql---------------------------
 
@@ -102,40 +37,30 @@ func (ctx *ormContext) genInsertValuesSqlBycolumnValues() {
 		}
 		switch v.Type {
 		case field.None:
-			break
 		case field.Null:
 			query.WriteString("NULL")
-			break
 		case field.Now:
 			query.WriteString("NOW()")
-			break
 		case field.UnixSecond:
 			query.WriteString(strconv.Itoa(time.Now().Second()))
-			break
 		case field.UnixMilli:
 			query.WriteString(strconv.FormatInt(time.Now().UnixMilli(), 10))
-			break
 		case field.UnixNano:
 			query.WriteString(strconv.FormatInt(time.Now().UnixNano(), 10))
-			break
 		case field.Val:
 			query.WriteString("?")
 			ctx.originalArgs = append(ctx.originalArgs, v.Value)
-			break
 		case field.Increment:
 			query.WriteString(columns[i] + "+ ?")
 			ctx.originalArgs = append(ctx.originalArgs, v.Value)
-			break
 		case field.Expression:
 			query.WriteString(v.Value.(string))
-			break
 		case field.ID:
 			if len(ctx.primaryKeyColumnNames) != 1 {
 				ctx.err = errors.New("软删除标记为主键id，需要单主键")
 				return
 			}
 			query.WriteString(ctx.primaryKeyColumnNames[0])
-			break
 		}
 	}
 }
@@ -156,46 +81,37 @@ func (ctx *ormContext) genSetSqlBycolumnValues(fn escapeFun) {
 		}
 		switch v.Type {
 		case field.None:
-			break
 		case field.Null:
 			query.WriteString(column)
 			query.WriteString(" = NULL")
-			break
 		case field.Now:
 			query.WriteString(column)
 			query.WriteString(" = NOW()")
-			break
 		case field.UnixSecond:
 			query.WriteString(column)
 			query.WriteString(" = ")
 			query.WriteString(strconv.Itoa(time.Now().Second()))
-			break
 		case field.UnixMilli:
 			query.WriteString(column)
 			query.WriteString(" = ")
 			query.WriteString(strconv.FormatInt(time.Now().UnixMilli(), 10))
-			break
 		case field.UnixNano:
 			query.WriteString(column)
 			query.WriteString(" = ")
 			query.WriteString(strconv.FormatInt(time.Now().UnixNano(), 10))
-			break
 		case field.Val:
 			query.WriteString(column)
 			query.WriteString(" = ? ")
 			ctx.originalArgs = append(ctx.originalArgs, v.Value)
-			break
 		case field.Increment:
 			query.WriteString(column)
 			query.WriteString(" = ")
 			query.WriteString(column + " + ? ")
 			ctx.originalArgs = append(ctx.originalArgs, v.Value)
-			break
 		case field.Expression:
 			query.WriteString(column)
 			query.WriteString(" = ")
 			query.WriteString(v.Value.(string))
-			break
 		case field.ID:
 			if len(ctx.primaryKeyColumnNames) != 1 {
 				ctx.err = errors.New("软删除标记为主键id，需要单主键")
@@ -204,7 +120,6 @@ func (ctx *ormContext) genSetSqlBycolumnValues(fn escapeFun) {
 			query.WriteString(column)
 			query.WriteString(" = ")
 			query.WriteString(ctx.primaryKeyColumnNames[0])
-			break
 		default:
 			ctx.err = errors.New("genSetSqlBycolumnValues not support type")
 		}

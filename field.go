@@ -21,24 +21,6 @@ import (
 	"github.com/pkg/errors"
 )
 
-// 校验struct 的 field 是否合法
-// 1. check valuer，不是 valuer 则返回error
-func checkFieldV(t reflect.Type) error {
-	_, base := basePtrType(t)
-	is := isValuerType(base)
-	if !is {
-		return errors.New("field没有实现valuer " + base.String())
-	}
-	return nil
-}
-
-// 校验struct 的 field 是否合法
-// 1. check valuer，不是 valuer 则返回error
-func isFieldV(t reflect.Type) bool {
-	_, base := basePtrType(t)
-	return isValuerType(base)
-}
-
 // 校验struct 的 field 是否合法 ：没有同时 valuer scanner 则报错
 func checkFieldVS(t reflect.Type) error {
 	_, base := basePtrType(t)
@@ -64,7 +46,7 @@ func getFieldInterZero(v reflect.Value) any {
 	if !v.IsValid() {
 		return nil
 	}
-	if v.Kind() == reflect.Ptr {
+	if v.Kind() == reflect.Pointer {
 		if v.IsNil() {
 			return nil
 		}
@@ -83,7 +65,7 @@ func getFieldInter(v reflect.Value) field.Value {
 			Type: field.None,
 		}
 	}
-	if v.Kind() == reflect.Ptr {
+	if v.Kind() == reflect.Pointer {
 		if v.IsNil() {
 			return field.Value{
 				Type: field.Null,
@@ -106,7 +88,7 @@ func isFieldNull(v reflect.Value) bool {
 	if !v.IsValid() {
 		return true
 	}
-	if v.Kind() != reflect.Ptr {
+	if v.Kind() != reflect.Pointer {
 		return v.IsZero()
 	}
 	return v.IsNil()

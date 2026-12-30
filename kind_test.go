@@ -12,7 +12,7 @@ func Test_basePtrValue(t *testing.T) {
 	as := assert.New(t)
 	var a *int
 	v := reflect.ValueOf(a)
-	is, v, err := basePtrValue(v)
+	is, _, err := basePtrValue(v)
 	as.NotNil(err)
 	as.False(is)
 }

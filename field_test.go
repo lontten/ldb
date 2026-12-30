@@ -52,7 +52,7 @@ func Test_isFieldNull(t *testing.T) {
 	is3 := isFieldNull(v3)
 	t.Log(is3)
 
-	var a4 *string = new(string)
+	a4 := new(string)
 	v4 := reflect.ValueOf(a4)
 	is4 := isFieldNull(v4)
 	t.Log(is4)
