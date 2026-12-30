@@ -254,15 +254,15 @@ func Count[T any](db Engine, wb *WhereBuilder, extra ...*ExtraContext) (t int64,
 	defer func(rows *sql.Rows) {
 		utils.PanicErr(rows.Close())
 	}(rows)
-	for rows.Next() {
-		box := reflect.ValueOf(&total).Interface()
-		err = rows.Scan(box)
-		if err != nil {
-			return total, err
-		}
-		return total, nil
+	if !rows.Next() {
+		return total, errors.New("rows no data")
 	}
-	return total, errors.New("rows no data")
+	box := reflect.ValueOf(&total).Interface()
+	err = rows.Scan(box)
+	if err != nil {
+		return total, err
+	}
+	return total, nil
 }
 
 // GetOrInsert

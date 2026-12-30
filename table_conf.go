@@ -26,7 +26,6 @@ type TableConfContext struct {
 	autoPrimaryKeyColumnName string   // 自增主键字段名
 	otherAutoColumnName      []string // 其他自动生成字段名列表
 	allAutoColumnName        []string // 全部自动生成字段名列表
-	indexs                   []Index  // 数据库索引列表
 }
 
 func TableConf(name string) *TableConfContext {
@@ -89,7 +88,6 @@ func (c *TableConfContext) initAutoPk() {
 	c.autoPrimaryKeyColumnName = list[0]
 
 	c.otherAutoColumnName = utils.Diff(c.allAutoColumnName, list[:1])
-	return
 }
 
 var TableConfCache = map[reflect.Type]TableConfContext{}

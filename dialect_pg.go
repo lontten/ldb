@@ -58,10 +58,6 @@ func (d *PgDialect) getErr() error {
 // sql 方言化
 // ===----------------------------------------------------------------------===//
 
-func (d *PgDialect) prepare(query string) string {
-	query = toPgSql(query)
-	return query
-}
 func (d *PgDialect) exec(query string, args ...any) (string, []any) {
 	query = toPgSql(query)
 	return query, args
@@ -139,7 +135,6 @@ func (d *PgDialect) tableInsertGen() {
 	switch ctx.insertType {
 	case insert_type.Ignore:
 		query.WriteString("NOTHING")
-		break
 	case insert_type.Update:
 		query.WriteString("UPDATE SET")
 		query.WriteString(" ")
@@ -171,16 +166,13 @@ func (d *PgDialect) tableInsertGen() {
 			query.WriteString(d.escapeIdentifier(column) + " = ?")
 			ctx.originalArgs = append(ctx.originalArgs, whenUpdateSet.columnValues[i].Value)
 		}
-		break
 	default:
-		break
 	}
 
 	// 当scan为指针类型时，返回字段。
 	if ctx.returnAutoPrimaryKey != pkNoReturn {
 		switch expr := ctx.returnType; expr {
 		case return_type.None:
-			break
 		case return_type.Auto:
 			query.WriteString(" RETURNING " + escapeJoin(d.escapeIdentifier, ctx.allAutoColumnNames, ","))
 		case return_type.ZeroField:
@@ -357,11 +349,6 @@ func toPgSql(sql string) string {
 // ===----------------------------------------------------------------------===//
 // 中间服务
 // ===----------------------------------------------------------------------===//
-func (d *PgDialect) toSqlInsert() (string, []any) {
-	tableName := d.ctx.tableName
-	return tableName, nil
-}
-
 func (d *PgDialect) parse(c Clause) (string, error) {
 	sb := strings.Builder{}
 	switch c.Type {

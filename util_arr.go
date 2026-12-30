@@ -54,12 +54,13 @@ func processNativeExIn(query string, args ...any) (string, []any, error) {
 
 	var index = 0
 	for _, match := range matches {
-		if match == "?" {
+		switch match {
+		case "?":
 			var arg = args[index]
 			index++
 			result.WriteString(match)
 			newArgs = append(newArgs, arg)
-		} else if match == "(?)" {
+		case "(?)":
 			var arg = args[index]
 			isNil := utils.IsNil(arg)
 			if isNil {
@@ -77,7 +78,7 @@ func processNativeExIn(query string, args ...any) (string, []any, error) {
 				result.WriteString("(" + gen(length) + ")")
 				newArgs = append(newArgs, argsE...)
 			}
-		} else {
+		default:
 			result.WriteString(match)
 		}
 	}

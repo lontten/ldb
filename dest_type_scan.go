@@ -56,7 +56,7 @@ func (ctx *ormContext) initScanDestList(dest any) {
 	ctx.destBaseTypeIsComp = ctyp == Composite
 
 	ctx.destIsSlice = true
-	ctx.destSliceItemIsPtr = t.Kind() == reflect.Ptr
+	ctx.destSliceItemIsPtr = t.Kind() == reflect.Pointer
 }
 
 func (ctx *ormContext) initScanDestListT(dest any, v, baseV reflect.Value, t reflect.Type, destSliceItemIsPtr bool) {

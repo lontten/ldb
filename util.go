@@ -263,15 +263,6 @@ func escapeJoin(fun escapeFun, list []string, s string) string {
 	return strings.Join(escapedColumns, s)
 }
 
-func escapeJoinExtra(fun escapeFun, list []string, s string, extra string) string {
-	// 直接在拼接前处理每个字段
-	escapedColumns := make([]string, len(list))
-	for i, col := range list {
-		escapedColumns[i] = fun(col) + extra
-	}
-	return strings.Join(escapedColumns, s)
-}
-
 func ToAnyList[T any](v []T) []any {
 	anyList := make([]any, len(v))
 	// 遍历原切片，将每个元素转换为any类型并存入新切片

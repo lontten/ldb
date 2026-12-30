@@ -10,7 +10,7 @@ func IsNil(v any) bool {
 	if v == nil {
 		return true
 	}
-	if reflect.TypeOf(v).Kind() != reflect.Ptr {
+	if reflect.TypeOf(v).Kind() != reflect.Pointer {
 		return false
 	}
 	if reflect.ValueOf(v).IsNil() {

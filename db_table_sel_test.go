@@ -64,7 +64,7 @@ func TestSelectByModel(t *testing.T) {
 	as := assert.New(t)
 	db, mock, err := sqlmock.New()
 	as.Nil(err, fmt.Sprintf("failed to open sqlmock database: %s", err))
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	engine := MustConnectMock(db, &MysqlConf{})
 
 	mock.ExpectQuery("SELECT *").
@@ -113,7 +113,7 @@ func TestSelectByWhere(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to open sqlmock database: %s", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	engine := MustConnectMock(db, &MysqlConf{})
 
 	//---------------------------scan one------------------------

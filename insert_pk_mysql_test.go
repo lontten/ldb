@@ -150,7 +150,7 @@ func TestMysqlInsertPK_sameTxParentChild(t *testing.T) {
 
 	tx, err := db.Begin()
 	require.NoError(t, err)
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	parent := insertPkRow{Name: parentName}
 	_, err = Insert(tx, &parent)

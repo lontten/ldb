@@ -60,7 +60,7 @@ func allocKindType(kind reflect.Kind) any {
 		return &sql.RawBytes{}
 
 	// 指针类型
-	case reflect.Ptr:
+	case reflect.Pointer:
 		// 指针类型需要根据指向的元素类型处理
 		// 这里简单返回nil，实际使用时可能需要解引用
 		return nil

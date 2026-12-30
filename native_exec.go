@@ -15,7 +15,6 @@
 package ldb
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/lontten/ldb/v2/utils"
@@ -25,7 +24,7 @@ func Exec(db Engine, query string, args ...any) (int64, error) {
 	for i, arg := range args {
 		isNil := utils.IsNil(arg)
 		if isNil {
-			return 0, errors.New(fmt.Sprintf("args[%v] is nil", i))
+			return 0, fmt.Errorf("args[%v] is nil", i)
 		}
 	}
 	query, args, err := processNativeExIn(query, args...)

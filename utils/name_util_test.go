@@ -17,12 +17,8 @@ func TestP(t *testing.T) {
 
 }
 
-func f1(list []int) {
-	list[0] = 2
-}
-
 func f2(list []int) {
-	list = append(list, 3)
+	_ = append(list, 3)
 }
 
 func TestP2(t *testing.T) {

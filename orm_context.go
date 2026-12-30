@@ -27,20 +27,6 @@ import (
 	"github.com/pkg/errors"
 )
 
-type tableSqlType int
-
-// d前缀是单表的意思，tableSqlType 只用于单表操作
-const (
-	dInsert tableSqlType = iota
-	dInsertOrUpdate
-	dUpdate
-	dDelete
-	dSelect
-	dGetOrInsert
-	dHas
-	dCount
-)
-
 type returnAutoPrimaryKeyType int
 
 // pk前缀是主键的意思
@@ -73,14 +59,6 @@ type ormContext struct {
 
 	log Logger
 	err error
-
-	tableSqlType tableSqlType //单表，sql类型crud
-
-	isLgDel bool //是否启用了逻辑删除
-	isTen   bool //是否启用了多租户
-
-	// ------------------主键----------------------
-	indexs []Index // 索引列表
 
 	returnAutoPrimaryKey returnAutoPrimaryKeyType // 自增主键返回类型
 
@@ -133,13 +111,10 @@ type ormContext struct {
 	//参数
 	originalArgs []any // 原始参数
 
-	started bool
-
-	wb       *WhereBuilder
-	whereSql string // WhereBuilder 生成的 where sql
-	lastSql  string // 最后拼接的sql
-	limit    *int64
-	offset   *int64
+	wb      *WhereBuilder
+	lastSql string // 最后拼接的sql
+	limit   *int64
+	offset  *int64
 }
 
 func (ctx *ormContext) setLastInsertId(lastInsertId int64) {
@@ -148,43 +123,33 @@ func (ctx *ormContext) setLastInsertId(lastInsertId int64) {
 	case reflect.Int8:
 		id := int8(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Int16:
 		id := int16(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Int32:
 		id := int32(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Int64:
 		id := int64(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Int:
 		id := int(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Uint:
 		id := uint(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Uint8:
 		id := uint8(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Uint16:
 		id := uint16(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Uint32:
 		id := uint32(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	case reflect.Uint64:
 		id := uint64(lastInsertId)
 		vp = reflect.ValueOf(&id)
-		break
 	default:
 		ctx.err = errors.New("last_insert_id field type error")
 		return
@@ -295,7 +260,6 @@ func (ctx *ormContext) initColumnsValue() {
 		ctx.autoPrimaryKeyFieldIsPtr = isPtr
 		ctx.autoPrimaryKeyFieldBaseType = baseT
 	}
-	return
 }
 func (ctx *ormContext) initColumns() {
 	if ctx.hasErr() {
@@ -305,7 +269,6 @@ func (ctx *ormContext) initColumns() {
 		columns := getStructCList(ctx.destBaseType)
 		ctx.modelSelectFieldNames = columns
 	}
-	return
 }
 
 func (ctx *ormContext) initColumnsValueExtra() {
@@ -341,7 +304,6 @@ func (ctx *ormContext) initColumnsValueExtra() {
 			ctx.columnValues[find] = cv
 		}
 	}
-	return
 }
 func (ctx *ormContext) initColumnsValueSoftDel() {
 	if ctx.hasErr() {
@@ -358,7 +320,6 @@ func (ctx *ormContext) initColumnsValueSoftDel() {
 			ctx.columns = append(ctx.columns, value.Name)
 			ctx.columnValues = append(ctx.columnValues, value.ToValue())
 		}
-		break
 	case sqltype.Delete:
 		if ctx.softDeleteType != softdelete.None {
 			// set
@@ -374,7 +335,6 @@ func (ctx *ormContext) initColumnsValueSoftDel() {
 				ctx.wb.fieldValue(value.Name, value.ToValue())
 			}
 		}
-		break
 	case sqltype.Update:
 		if ctx.softDeleteType != softdelete.None {
 			// where
@@ -383,7 +343,6 @@ func (ctx *ormContext) initColumnsValueSoftDel() {
 				ctx.wb.fieldValue(value.Name, value.ToValue())
 			}
 		}
-		break
 	case sqltype.Select:
 		if ctx.softDeleteType != softdelete.None {
 			// select
@@ -398,12 +357,9 @@ func (ctx *ormContext) initColumnsValueSoftDel() {
 				ctx.wb.fieldValue(value.Name, value.ToValue())
 			}
 		}
-		break
 
 	default:
-		break
 	}
-	return
 }
 
 func (ctx ormContext) Copy() ormContext {

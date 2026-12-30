@@ -28,45 +28,6 @@ import (
 
 type StructValidFieldValueMap map[string]any
 
-// --------------------comp-field-valuer---------
-// v03 检查一个 struct/map 是否合法,valuer
-var compFieldVCache = make(map[reflect.Type]struct{})
-var mutexCompFieldVCache sync.Mutex
-
-func checkCompFieldV(typ reflect.Type) error {
-	mutexCompFieldVCache.Lock()
-	defer mutexCompFieldVCache.Unlock()
-
-	_, ok := compFieldVCache[typ]
-	if ok {
-		return nil
-	}
-
-	kind := typ.Kind()
-
-	//struct
-	if kind == reflect.Struct {
-		err := checkStructFieldV(typ)
-		if err != nil {
-			return err
-		} else {
-			compFieldVCache[typ] = struct{}{}
-			return nil
-		}
-	}
-	//map
-	if kind == reflect.Map {
-		err := checkMapFieldV(typ)
-		if err != nil {
-			return err
-		} else {
-			compFieldVCache[typ] = struct{}{}
-			return nil
-		}
-	}
-	return errors.New("need a struct or map-scan")
-}
-
 // --------------------comp-field-valuer-scanner---------
 // 检查一个 comp 是否合法
 var compFieldVSCache = make(map[reflect.Type]reflect.Value)
@@ -123,15 +84,6 @@ func getStructC(t reflect.Type) []compC {
 		return fields
 	}
 	return _getStructC(t, "")
-}
-
-func getStructCFMap(t reflect.Type) map[string]string {
-	list := _getStructC(t, "")
-	m := make(map[string]string, 0)
-	for _, c := range list {
-		m[c.columnName] = c.fieldName
-	}
-	return m
 }
 
 // struct 所有的字段名列表
@@ -192,7 +144,7 @@ func _getStructC(t reflect.Type, ldbName string) (list []compC) {
 		}
 
 		cc.kind = structField.Type.Kind()
-		if cc.kind == reflect.Ptr {
+		if cc.kind == reflect.Pointer {
 			cc.canNull = true
 			cc.kind = structField.Type.Elem().Kind()
 		} else {
