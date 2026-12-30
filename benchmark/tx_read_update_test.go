@@ -99,25 +99,25 @@ func BenchmarkTxReadUpdate_xorm(b *testing.B) {
 		id := rowID(i)
 		session := XDB.NewSession()
 		if err := session.Begin(); err != nil {
-			session.Close()
+			_ = session.Close()
 			b.Fatalf("begin failed: %v", err)
 		}
 		var user User
 		has, err := session.ID(id).Get(&user)
 		if err != nil || !has {
 			_ = session.Rollback()
-			session.Close()
+			_ = session.Close()
 			b.Fatalf("select failed: %v", err)
 		}
 		if _, err := session.ID(id).Update(User{Age: 14}); err != nil {
 			_ = session.Rollback()
-			session.Close()
+			_ = session.Close()
 			b.Fatalf("update failed: %v", err)
 		}
 		if err := session.Commit(); err != nil {
-			session.Close()
+			_ = session.Close()
 			b.Fatalf("commit failed: %v", err)
 		}
-		session.Close()
+		_ = session.Close()
 	}
 }

@@ -102,21 +102,21 @@ func benchTxInsertXorm(b *testing.B, n int) {
 	for i := 0; i < b.N; i++ {
 		session := XDB.NewSession()
 		if err := session.Begin(); err != nil {
-			session.Close()
+			_ = session.Close()
 			b.Fatalf("begin failed: %v", err)
 		}
 		for j := 0; j < n; j++ {
 			user := User{Name: "tom", Age: 12}
 			if _, err := session.Insert(&user); err != nil {
 				_ = session.Rollback()
-				session.Close()
+				_ = session.Close()
 				b.Fatalf("insert failed: %v", err)
 			}
 		}
 		if err := session.Commit(); err != nil {
-			session.Close()
+			_ = session.Close()
 			b.Fatalf("commit failed: %v", err)
 		}
-		session.Close()
+		_ = session.Close()
 	}
 }
