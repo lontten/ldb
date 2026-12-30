@@ -1,3 +1,17 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
@@ -33,12 +47,14 @@ type returnAutoPrimaryKeyType int
 const (
 	pkNoReturn    returnAutoPrimaryKeyType = iota
 	pkQueryReturn                          // insert 时，可以直接 query 返回
-	pkFetchReturn                          // insert 时，不能直接返回，需要手动获取
+	pkFetchReturn                          // insert 时，不能直接返回，需要手动LastInsertId获取
 )
 
 type ormContext struct {
 	ormConf *OrmConf
 	extra   *ExtraContext
+
+	allowFullTableOp bool // 是否允许全表操作，默认false不允许全表操作
 
 	// model 参数，用于校验字段类型是否合法
 	paramModelBaseV reflect.Value
@@ -69,8 +85,9 @@ type ormContext struct {
 	returnAutoPrimaryKey returnAutoPrimaryKeyType // 自增主键返回类型
 
 	// 在不支持 insertCanReturn 的数据库中，使用 LastInsertId 返回 自增主键
-	autoPrimaryKeyColumnName *string // 自增主键字段名
-	autoPrimaryKeyFieldName  *string // 自增主键字段名
+	// First时，用来当默认排序字段
+	autoPrimaryKeyColumnName string // 自增主键字段名
+	autoPrimaryKeyFieldName  string // 自增主键字段名
 	// 只能在 insert时，返回字段，只能支持 insertCanReturn 的数据库，可以返回
 	otherAutoColumnNames []string // 其他自动生成字段名列表
 	allAutoColumnNames   []string // 所有自动生成字段名列表
@@ -87,13 +104,13 @@ type ormContext struct {
 	insertType     insert_type.InsertType
 	returnType     return_type.ReturnType
 	softDeleteType softdelete.SoftDelType
-	skipSoftDelete bool   // 跳过软删除
-	tableName      string //当前表名
-	checkParam     bool   // 是否检查参数
-	showSql        bool   // 打印sql
-	disableColor   bool   // 打印sql时，是否使用颜色
-	noRun          bool   // 不实际执行
-
+	skipSoftDelete bool       // 跳过软删除
+	tableName      string     //当前表名
+	checkParam     bool       // 是否检查参数
+	showSql        bool       // 打印sql
+	disableColor   bool       // 打印sql时，是否使用颜色
+	noRun          bool       // 不实际执行
+	convertCtx     ConvertCtx // 查询结果转换函数
 	// ------------------conf-end----------------------
 
 	// ------------------字段名：字段值----------------------
@@ -112,9 +129,9 @@ type ormContext struct {
 
 	query       *strings.Builder // query sql
 	originalSql string           // 原始sql
-	dialectSql  string           // 适配不同数据库的sql
+	dialectSql  string           // 方言 sql
 	//参数
-	args []any
+	originalArgs []any // 原始参数
 
 	started bool
 
@@ -172,7 +189,7 @@ func (ctx *ormContext) setLastInsertId(lastInsertId int64) {
 		ctx.err = errors.New("last_insert_id field type error")
 		return
 	}
-	f := ctx.destBaseValue.FieldByName(*ctx.autoPrimaryKeyFieldName)
+	f := ctx.destBaseValue.FieldByName(ctx.autoPrimaryKeyFieldName)
 	if ctx.autoPrimaryKeyFieldIsPtr {
 		f.Set(vp)
 	} else {
@@ -191,6 +208,8 @@ func (ctx *ormContext) initExtra(extra ...*ExtraContext) {
 		ctx.err = e.GetErr()
 		return
 	}
+	ctx.allowFullTableOp = e.allowFullTableOp
+	ctx.convertCtx = e.convertCtx
 	ctx.extra = e
 	ctx.insertType = e.insertType
 	ctx.returnType = e.returnType
@@ -236,6 +255,7 @@ func (ctx *ormContext) initConf() {
 	if tc != nil {
 		ctx.autoPrimaryKeyColumnName = tc.autoPrimaryKeyColumnName
 		ctx.otherAutoColumnNames = tc.otherAutoColumnName
+		ctx.allAutoColumnNames = tc.allAutoColumnName
 	}
 }
 
@@ -257,18 +277,18 @@ func (ctx *ormContext) initColumnsValue() {
 	if ctx.scanIsPtr && ctx.returnType != return_type.None {
 		if ctx.ormConf.insertCanReturn {
 			ctx.returnAutoPrimaryKey = pkQueryReturn
-		} else if ctx.autoPrimaryKeyColumnName != nil {
+		} else if ctx.autoPrimaryKeyColumnName != "" {
 			ctx.returnAutoPrimaryKey = pkFetchReturn
 		}
 	}
 
 	if ctx.returnAutoPrimaryKey == pkFetchReturn {
-		fieldName, ok := cv.modelAllCFNameMap[*ctx.autoPrimaryKeyColumnName]
+		fieldName, ok := cv.modelAllCFNameMap[ctx.autoPrimaryKeyColumnName]
 		if !ok {
-			ctx.err = errors.New("auto_increment field not found")
+			ctx.err = errors.New("TableConfContext not set AutoPrimaryKey")
 			return
 		}
-		ctx.autoPrimaryKeyFieldName = &fieldName
+		ctx.autoPrimaryKeyFieldName = fieldName
 
 		structField, _ := ctx.destBaseType.FieldByName(fieldName)
 		isPtr, baseT := basePtrType(structField.Type)
@@ -395,7 +415,7 @@ func (ctx ormContext) Copy() ormContext {
 
 func (ctx ormContext) printSql() {
 	if ctx.showSql {
-		utils.PrintSql(ctx.disableColor, ctx.originalSql, ctx.dialectSql, ctx.args...)
+		utils.PrintSql(ctx.disableColor, ctx.originalSql, ctx.dialectSql, ctx.originalArgs...)
 	}
 }
 

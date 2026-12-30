@@ -1,7 +1,22 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
 	"database/sql"
+	"fmt"
 	"reflect"
 
 	"github.com/lontten/ldb/v2/utils"
@@ -9,9 +24,8 @@ import (
 )
 
 type rowColumnType struct {
-	index            int    // 字段再row中的位置
-	noNull           bool   // true 字段必定不为null
-	databaseTypeName string // 字段-数据库数据类型
+	index  int  // 字段再row中的位置
+	noNull bool // true 字段必定不为null
 }
 
 // ScanLn
@@ -32,6 +46,10 @@ func (ctx ormContext) ScanLn(rows *sql.Rows) (num int64, err error) {
 	if err != nil {
 		return
 	}
+	has, s := utils.HasDuplicate(columns)
+	if has {
+		return 0, fmt.Errorf("columns %v has duplicate", s)
+	}
 
 	cfm := make(map[string]compC)
 	if ctx.destBaseTypeIsComp {
@@ -46,14 +64,13 @@ func (ctx ormContext) ScanLn(rows *sql.Rows) (num int64, err error) {
 	for i, columnType := range columnTypes {
 		nullable, ok := columnType.Nullable()
 		rowColumnTypeMap[i] = rowColumnType{
-			index:            i,
-			databaseTypeName: columnType.DatabaseTypeName(),
-			noNull:           ok && !nullable,
+			index:  i,
+			noNull: ok && !nullable,
 		}
 	}
 
 	if rows.Next() {
-		box, convert := createColBox(v, tP, cfm, rowColumnTypeMap)
+		box, convert := ctx.createColBox(v, tP, cfm, rowColumnTypeMap)
 		err = rows.Scan(box...)
 		if err != nil {
 			return
@@ -87,6 +104,10 @@ func (ctx ormContext) Scan(rows *sql.Rows) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	has, s := utils.HasDuplicate(columns)
+	if has {
+		return 0, fmt.Errorf("columns %v has duplicate", s)
+	}
 	cfm := getColIndex2FieldNameMap(columns, t)
 
 	columnTypes, err := rows.ColumnTypes()
@@ -98,14 +119,13 @@ func (ctx ormContext) Scan(rows *sql.Rows) (int64, error) {
 	for i, columnType := range columnTypes {
 		nullable, ok := columnType.Nullable()
 		rowColumnTypeMap[i] = rowColumnType{
-			index:            i,
-			databaseTypeName: columnType.DatabaseTypeName(),
-			noNull:           ok && !nullable,
+			index:  i,
+			noNull: ok && !nullable,
 		}
 	}
 
 	for rows.Next() {
-		box, vp, v, convert := createColBoxNew(t, cfm, rowColumnTypeMap)
+		box, vp, v, convert := ctx.createColBoxNew(t, cfm, rowColumnTypeMap)
 
 		err = rows.Scan(box...)
 		if err != nil {

@@ -1,10 +1,24 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
 	"reflect"
 	"strings"
 
-	"github.com/lontten/lcore/v2/lcutils"
+	"github.com/lontten/ldb/v2/utils"
 	"github.com/pkg/errors"
 )
 
@@ -72,7 +86,7 @@ func (w *WhereBuilder) parsePkClause(not bool, primaryKeyColumnNames ...string) 
 				if cv.isSoftDel || cv.isZero {
 					continue
 				}
-				if lcutils.StrContainsAny(cv.columnName, primaryKeyColumnNames...) {
+				if utils.Contains(primaryKeyColumnNames, cv.columnName) {
 					nw2.fieldValue(cv.columnName, cv.value)
 				}
 			}
@@ -90,7 +104,7 @@ func (w *WhereBuilder) parsePkClause(not bool, primaryKeyColumnNames ...string) 
 				if cv.isSoftDel || cv.isZero {
 					continue
 				}
-				if lcutils.StrContainsAny(cv.columnName, primaryKeyColumnNames...) {
+				if utils.Contains(primaryKeyColumnNames, cv.columnName) {
 					nw2.fieldValue(cv.columnName, cv.value)
 				}
 			}
@@ -105,7 +119,7 @@ func (w *WhereBuilder) parsePkClause(not bool, primaryKeyColumnNames ...string) 
 		if len(primaryKeyColumnNames) != 1 {
 			return ErrNeedMultiPk
 		}
-		nw.In(primaryKeyColumnNames[0], args...)
+		nw.In(primaryKeyColumnNames[0], args)
 	}
 
 	w.clause = nil

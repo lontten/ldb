@@ -1,3 +1,17 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
@@ -76,8 +90,8 @@ func (c OrmConf) tableName(v reflect.Value, dest any) string {
 
 	// tableName
 	n := getTableName(v)
-	if n != nil {
-		return *n
+	if n != "" {
+		return n
 	}
 
 	// structName
@@ -99,30 +113,24 @@ func (c OrmConf) primaryKeyColumnNames(v reflect.Value, dest any) []string {
 	return getPrimaryKeyColumnNames(v)
 }
 
-// 获取 rows 返回数据，每个字段index 对应 struct 的字段 名字
+// 获取 rows 返回数据，每个字段 名字对应的 compC信息
 func getColIndex2FieldNameMap(columns []string, t reflect.Type) map[string]compC {
 	r := make(map[string]compC)
 	if isValuerType(t) {
 		return r
 	}
 
-	colNum := len(columns)
 	cm := _getStructC_columnNameMap(t, "")
 
-	validNum := 0
 	for i, column := range columns {
 		c, ok := cm[column]
 		c.columnIndex = i
 		if !ok {
-			r[column] = compC{}
-			continue
+			c = compC{
+				columnIndex: i,
+			}
 		}
 		r[column] = c
-		validNum++
-	}
-
-	if colNum == 1 && validNum == 0 {
-		return r
 	}
 	return r
 }

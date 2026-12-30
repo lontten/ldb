@@ -1,3 +1,17 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
@@ -6,9 +20,13 @@ import (
 	"github.com/lontten/ldb/v2/field"
 )
 
+// 专门用在 INSERT ... ON DUPLICATE KEY UPDATE 语法中
+// 用来设置 update 字段
 type SetContext struct {
 	// model中需要直接更新的字段
 	fieldNames []string
+	// model中需要排除的字段（与fieldNames对应）
+	excludeFieldNames []string
 
 	// 附加的更新字段；model 需要通过 ormContext 解析，最后追加到 下面的 columns，columnValues
 	model    any
@@ -27,6 +45,11 @@ func Set() *SetContext {
 
 func (s *SetContext) Field(name ...string) *SetContext {
 	s.fieldNames = append(s.fieldNames, name...)
+	return s
+}
+
+func (s *SetContext) ExcludeField(name ...string) *SetContext {
+	s.excludeFieldNames = append(s.excludeFieldNames, name...)
 	return s
 }
 

@@ -1,3 +1,17 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
@@ -25,6 +39,7 @@ func (d *PgDialect) copyContext() Dialecter {
 	return &PgDialect{
 		ctx: &ormContext{
 			ormConf:      d.ctx.ormConf,
+			convertCtx:   ConvertCtx{}.Init(),
 			query:        &strings.Builder{},
 			wb:           W(),
 			insertType:   insert_type.Err,
@@ -75,8 +90,12 @@ func (d PgDialect) escapeIdentifier(s string) string {
 	}
 	return s
 }
-func (d *PgDialect) getSql() {
-	d.ctx.originalSql = d.ctx.query.String()
+func (d *PgDialect) getSql(sql ...string) {
+	if len(sql) == 1 {
+		d.ctx.originalSql = sql[0]
+	} else {
+		d.ctx.originalSql = d.ctx.query.String()
+	}
 	d.ctx.dialectSql = toPgSql(d.ctx.originalSql)
 }
 
@@ -150,7 +169,7 @@ func (d *PgDialect) tableInsertGen() {
 				query.WriteString(", ")
 			}
 			query.WriteString(d.escapeIdentifier(column) + " = ?")
-			ctx.args = append(ctx.args, whenUpdateSet.columnValues[i].Value)
+			ctx.originalArgs = append(ctx.originalArgs, whenUpdateSet.columnValues[i].Value)
 		}
 		break
 	default:
@@ -163,12 +182,7 @@ func (d *PgDialect) tableInsertGen() {
 		case return_type.None:
 			break
 		case return_type.Auto:
-			var list []string
-			for _, s := range ctx.otherAutoColumnNames {
-				list = append(list, s)
-			}
-			list = append(list, *ctx.autoPrimaryKeyColumnName)
-			query.WriteString(" RETURNING " + escapeJoin(d.escapeIdentifier, list, ","))
+			query.WriteString(" RETURNING " + escapeJoin(d.escapeIdentifier, ctx.allAutoColumnNames, ","))
 		case return_type.ZeroField:
 			query.WriteString(" RETURNING " + escapeJoin(d.escapeIdentifier, ctx.modelZeroColumnNames, ","))
 		case return_type.AllField:
@@ -193,6 +207,13 @@ func (d *PgDialect) tableDelGen() {
 		return
 	}
 
+	if !ctx.allowFullTableOp {
+		if whereStr == "" {
+			ctx.err = errors.New("禁止全表操作")
+			return
+		}
+	}
+
 	//  没有软删除 或者 跳过软删除 ，执行物理删除
 	if ctx.softDeleteType == softdelete.None || ctx.skipSoftDelete {
 		query.WriteString("DELETE FROM ")
@@ -204,9 +225,11 @@ func (d *PgDialect) tableDelGen() {
 		query.WriteString(" SET ")
 		ctx.genSetSqlBycolumnValues(d.escapeIdentifier)
 	}
-	query.WriteString(" WHERE ")
-	query.WriteString(whereStr)
-	ctx.args = append(ctx.args, args...)
+	if len(whereStr) > 0 {
+		query.WriteString(" WHERE ")
+		query.WriteString(whereStr)
+	}
+	ctx.originalArgs = append(ctx.originalArgs, args...)
 
 	query.WriteString(";")
 }
@@ -225,14 +248,24 @@ func (d *PgDialect) tableUpdateGen() {
 		return
 	}
 
+	if !ctx.allowFullTableOp {
+		if whereStr == "" {
+			ctx.err = errors.New("禁止全表操作")
+			return
+		}
+	}
+
 	query.WriteString("UPDATE ")
 	query.WriteString(d.escapeIdentifier(tableName))
 	query.WriteString(" SET ")
 	ctx.genSetSqlBycolumnValues(d.escapeIdentifier)
-	query.WriteString("WHERE ")
 
-	query.WriteString(whereStr)
-	ctx.args = append(ctx.args, args...)
+	if len(whereStr) > 0 {
+		query.WriteString(" WHERE ")
+		query.WriteString(whereStr)
+	}
+
+	ctx.originalArgs = append(ctx.originalArgs, args...)
 	query.WriteString(";")
 }
 
@@ -244,10 +277,16 @@ func (d *PgDialect) tableSelectGen() {
 	}
 	var query = d.ctx.query
 	tableName := ctx.tableName
-	whereStr, args, err := ctx.wb.toSql(d.parse)
+	whereStr, args, err := ctx.wb.toSql(d.parse, ctx.primaryKeyColumnNames...)
 	if err != nil {
 		ctx.err = err
 		return
+	}
+	if !ctx.allowFullTableOp {
+		if whereStr == "" {
+			ctx.err = errors.New("禁止全表操作")
+			return
+		}
 	}
 
 	query.WriteString("SELECT ")
@@ -255,9 +294,12 @@ func (d *PgDialect) tableSelectGen() {
 	query.WriteString(" FROM ")
 	query.WriteString(tableName)
 
-	query.WriteString(" WHERE ")
-	query.WriteString(whereStr)
-	ctx.args = append(ctx.args, args...)
+	if len(whereStr) > 0 {
+		query.WriteString(" WHERE ")
+		query.WriteString(whereStr)
+	}
+
+	ctx.originalArgs = append(ctx.originalArgs, args...)
 	query.WriteString(ctx.lastSql)
 	if ctx.limit != nil {
 		query.WriteString(" LIMIT ")
@@ -323,6 +365,8 @@ func (d *PgDialect) toSqlInsert() (string, []any) {
 func (d *PgDialect) parse(c Clause) (string, error) {
 	sb := strings.Builder{}
 	switch c.Type {
+	case Native:
+		sb.WriteString(c.query)
 	case Eq:
 		sb.WriteString(c.query + " = ?")
 	case Neq:
@@ -340,9 +384,14 @@ func (d *PgDialect) parse(c Clause) (string, error) {
 	case NotLike:
 		sb.WriteString(c.query + " NOT LIKE ?")
 	case In:
-		sb.WriteString(c.query + " IN (")
-		sb.WriteString(gen(len(c.args)))
-		sb.WriteString(")")
+		length := len(c.args)
+		if length == 0 {
+			sb.WriteString("1=0")
+		} else {
+			sb.WriteString(c.query + " IN (")
+			sb.WriteString(gen(length))
+			sb.WriteString(")")
+		}
 	case NotIn:
 		sb.WriteString(c.query + " NOT IN (")
 		sb.WriteString(gen(len(c.args)))

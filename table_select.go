@@ -1,3 +1,17 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
@@ -27,8 +41,8 @@ func First[T any](db Engine, wb *WhereBuilder, extra ...*ExtraContext) (t *T, er
 		return nil, ctx.err
 	}
 	if ctx.lastSql == "" {
-		if ctx.autoPrimaryKeyColumnName != nil {
-			ctx.lastSql = " ORDER BY " + *ctx.autoPrimaryKeyColumnName + " DESC"
+		if ctx.autoPrimaryKeyColumnName != "" {
+			ctx.lastSql = " ORDER BY " + ctx.autoPrimaryKeyColumnName + " DESC"
 		}
 	}
 
@@ -49,7 +63,7 @@ func First[T any](db Engine, wb *WhereBuilder, extra ...*ExtraContext) (t *T, er
 		return nil, nil
 	}
 
-	rows, err := db.query(dialectSql, ctx.args...)
+	rows, err := db.query(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +111,7 @@ func List[T any](db Engine, wb *WhereBuilder, extra ...*ExtraContext) (list []T,
 		return nil, nil
 	}
 
-	rows, err := db.query(dialectSql, ctx.args...)
+	rows, err := db.query(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +137,7 @@ func ListP[T any](db Engine, wb *WhereBuilder, extra ...*ExtraContext) (list []*
 	baseV := reflect.ValueOf(new(T)).Elem()
 	t := baseV.Type()
 
-	ctx.initScanDestListT(dest, v, baseV, t, false)
+	ctx.initScanDestListT(dest, v, baseV, t, true)
 	ctx.initConf() //初始化表名，主键，自增id
 	ctx.initColumns()
 	ctx.initColumnsValueSoftDel()
@@ -145,7 +159,7 @@ func ListP[T any](db Engine, wb *WhereBuilder, extra ...*ExtraContext) (list []*
 		return nil, nil
 	}
 
-	rows, err := db.query(dialectSql, ctx.args...)
+	rows, err := db.query(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +205,7 @@ func Has[T any](db Engine, wb *WhereBuilder, extra ...*ExtraContext) (t bool, er
 		return false, nil
 	}
 
-	rows, err := db.query(dialectSql, ctx.args...)
+	rows, err := db.query(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return false, err
 	}
@@ -233,7 +247,7 @@ func Count[T any](db Engine, wb *WhereBuilder, extra ...*ExtraContext) (t int64,
 	}
 
 	var total int64
-	rows, err := db.query(dialectSql, ctx.args...)
+	rows, err := db.query(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return 0, err
 	}
@@ -284,7 +298,7 @@ func GetOrInsert[T any](db Engine, wb *WhereBuilder, d *T, extra ...*ExtraContex
 	if ctx.noRun {
 		return nil, nil
 	}
-	rows, err := db.query(dialectSql, ctx.args...)
+	rows, err := db.query(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return nil, err
 	}
@@ -299,7 +313,7 @@ func GetOrInsert[T any](db Engine, wb *WhereBuilder, d *T, extra ...*ExtraContex
 	//------------
 
 	ctx.query.Reset()
-	ctx.args = []any{}
+	ctx.originalArgs = []any{}
 	ctx.sqlType = sqltype.Insert
 
 	ctx.initModelDest(d) //初始化参数
@@ -322,7 +336,7 @@ func GetOrInsert[T any](db Engine, wb *WhereBuilder, d *T, extra ...*ExtraContex
 	}
 
 	if ctx.returnAutoPrimaryKey == pkQueryReturn {
-		rows, err = db.query(dialectSql, ctx.args...)
+		rows, err = db.query(dialectSql, ctx.originalArgs...)
 		if err != nil {
 			return nil, err
 		}
@@ -336,7 +350,7 @@ func GetOrInsert[T any](db Engine, wb *WhereBuilder, d *T, extra ...*ExtraContex
 		return d, nil
 	}
 
-	exec, err := db.exec(dialectSql, ctx.args...)
+	exec, err := db.exec(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return nil, err
 	}
@@ -399,7 +413,7 @@ func HasOrInsert(db Engine, wb *WhereBuilder, d any, extra ...*ExtraContext) (bo
 	if ctx.noRun {
 		return false, nil
 	}
-	rows, err := db.query(dialectSql, ctx.args...)
+	rows, err := db.query(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return false, err
 	}
@@ -413,7 +427,7 @@ func HasOrInsert(db Engine, wb *WhereBuilder, d any, extra ...*ExtraContext) (bo
 	//------------
 
 	ctx.query.Reset()
-	ctx.args = []any{}
+	ctx.originalArgs = []any{}
 	ctx.sqlType = sqltype.Insert
 	ctx.initColumnsValueSoftDel() // 软删除
 
@@ -431,7 +445,7 @@ func HasOrInsert(db Engine, wb *WhereBuilder, d any, extra ...*ExtraContext) (bo
 	}
 
 	if ctx.returnAutoPrimaryKey == pkQueryReturn {
-		rows, err = db.query(dialectSql, ctx.args...)
+		rows, err = db.query(dialectSql, ctx.originalArgs...)
 		if err != nil {
 			return false, err
 		}
@@ -442,7 +456,7 @@ func HasOrInsert(db Engine, wb *WhereBuilder, d any, extra ...*ExtraContext) (bo
 		return false, nil
 	}
 
-	exec, err := db.exec(dialectSql, ctx.args...)
+	exec, err := db.exec(dialectSql, ctx.originalArgs...)
 	if err != nil {
 		return false, err
 	}

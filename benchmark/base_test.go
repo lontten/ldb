@@ -19,11 +19,10 @@ type User struct {
 	CreatedAt types.LocalDateTime
 }
 
-func (User) TableConf() *ldb.TableConf {
-	return new(ldb.TableConf).
-		Table("users").
+func (User) TableConf() *ldb.TableConfContext {
+	return ldb.TableConf("users").
 		PrimaryKeys("id").
-		AutoPrimaryKey("id")
+		FillBackAfterInsert("id")
 }
 
 func (User) TableName() string {
@@ -40,11 +39,10 @@ type UserZero struct {
 	CreatedAt time.Time
 }
 
-func (UserZero) TableConf() *ldb.TableConf {
-	return new(ldb.TableConf).
-		Table("users").
+func (UserZero) TableConf() *ldb.TableConfContext {
+	return ldb.TableConf("users").
 		PrimaryKeys("id").
-		AutoPrimaryKey("id")
+		FillBackAfterInsert("id")
 }
 
 func (UserZero) TableName() string {

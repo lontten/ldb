@@ -1,3 +1,17 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
@@ -9,21 +23,24 @@ import (
 
 // ExtraContext 扩展参数
 type ExtraContext struct {
-	insertType     insert_type.InsertType
-	returnType     return_type.ReturnType
-	showSql        bool
-	noRun          bool
-	skipSoftDelete bool
-	tableName      string
-	selectColumns  []string // select 的 字段名，空为返回所有字段
-	limit          *int64
-	offset         *int64
-	orderByTokens  []string // 排序
+	insertType       insert_type.InsertType
+	returnType       return_type.ReturnType
+	allowFullTableOp bool // 是否允许全表操作，默认false不允许全表操作
+	showSql          bool
+	noRun            bool
+	skipSoftDelete   bool
+	tableName        string
+	selectColumns    []string // select 的 字段名，空为返回所有字段
+	limit            *int64
+	offset           *int64
+	orderByTokens    []string // 排序
+
+	convertCtx ConvertCtx // 查询结果转换函数
 
 	columns      []string
 	columnValues []field.Value
 
-	// 唯一索引字段名列表
+	// 唯一索引冲突 字段列表，mysql不可设置为空
 	duplicateKeyNames []string
 
 	whenUpdateSet *SetContext
@@ -34,6 +51,7 @@ type ExtraContext struct {
 func E() *ExtraContext {
 	return &ExtraContext{
 		whenUpdateSet: Set(),
+		convertCtx:    ConvertCtx{}.Init(),
 	}
 }
 
@@ -50,11 +68,27 @@ func (e *ExtraContext) ShowSql() *ExtraContext {
 	return e
 }
 
+// AllowFullTableOp
+// 允许全表操作，默认false不允许全表操作
+func (e *ExtraContext) AllowFullTableOp() *ExtraContext {
+	e.allowFullTableOp = true
+	return e
+}
+
 func (e *ExtraContext) NoRun() *ExtraContext {
 	e.noRun = true
 	return e
 }
 
+// Convert
+// 查询结果转换函数
+func (e *ExtraContext) Convert(c Convert) *ExtraContext {
+	e.convertCtx.Add(c)
+	return e
+}
+
+// SkipSoftDelete
+// 跳过软删除
 func (e *ExtraContext) SkipSoftDelete() *ExtraContext {
 	e.skipSoftDelete = true
 	return e
@@ -65,6 +99,8 @@ func (e *ExtraContext) TableName(name string) *ExtraContext {
 	return e
 }
 
+// Select
+// select 的 字段名，覆盖根据结构体生成的字段列表
 func (e *ExtraContext) Select(name ...string) *ExtraContext {
 	e.selectColumns = name
 	return e
@@ -173,7 +209,7 @@ type DuplicateKey struct {
 // WhenDuplicateKey
 // 唯一索引冲突,设置索引字段列表；
 // Mysql 不用设置，如果设置了也会直接忽略
-// Postgresql 必须设置,如果没有设置，则为主键字段
+// Postgresql 必须设置,必须和数据库中定义的唯一索引一致；如果没有设置，ldb则会默认为主键字段
 func (e *ExtraContext) WhenDuplicateKey(name ...string) *DuplicateKey {
 	e.duplicateKeyNames = name
 	return &DuplicateKey{

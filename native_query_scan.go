@@ -1,20 +1,20 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
-type NativeQueryContext struct {
-	db    Engine
-	query string
-	args  []any
-}
-
-func NativeQueryScan(db Engine, query string, args ...any) NativeQueryContext {
-	return NativeQueryContext{
-		db:    db.init(),
-		query: query,
-		args:  args,
-	}
-}
-
-func (q NativeQueryContext) ScanOne(dest any) (num int64, err error) {
+func (q *NativeQueryContext[T]) ScanOne(dest any) (num int64, err error) {
 	db := q.db
 	ctx := db.getCtx()
 	ctx.initScanDestOne(dest)
@@ -32,7 +32,7 @@ func (q NativeQueryContext) ScanOne(dest any) (num int64, err error) {
 	return ctx.ScanLn(rows)
 }
 
-func (q NativeQueryContext) ScanList(dest any) (num int64, err error) {
+func (q *NativeQueryContext[T]) ScanList(dest any) (num int64, err error) {
 	db := q.db
 	ctx := db.getCtx()
 	ctx.initScanDestList(dest)

@@ -1,3 +1,17 @@
+//  Copyright 2025 lontten lontten@163.com
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 package ldb
 
 import (
@@ -26,6 +40,7 @@ func (d *MysqlDialect) copyContext() Dialecter {
 	return &MysqlDialect{
 		ctx: &ormContext{
 			ormConf:      d.ctx.ormConf,
+			convertCtx:   ConvertCtx{}.Init(),
 			query:        &strings.Builder{},
 			wb:           W(),
 			insertType:   insert_type.Err,
@@ -99,8 +114,12 @@ func (d MysqlDialect) escapeIdentifier(s string) string {
 // 中间服务
 // ===----------------------------------------------------------------------===//
 
-func (d *MysqlDialect) getSql() {
-	d.ctx.originalSql = d.ctx.query.String()
+func (d *MysqlDialect) getSql(sql ...string) {
+	if len(sql) == 1 {
+		d.ctx.originalSql = sql[0]
+	} else {
+		d.ctx.originalSql = d.ctx.query.String()
+	}
 	d.ctx.dialectSql = d.ctx.originalSql
 }
 
@@ -152,17 +171,25 @@ func (d *MysqlDialect) tableInsertGen() {
 		if d.dbVersion >= MysqlVersion8_0_19 {
 			query.WriteString(" AS new ")
 		}
+		var fieldHasPk = false
 
 		query.WriteString("ON DUPLICATE KEY UPDATE ")
-		// 当未设置更新字段时，默认为所有效有字段（排除索引）
+		// 当未设置更新字段时，默认为所有 insert 有效字段（排除索引）
 		columnLen := len(whenUpdateSet.columns)
 		if columnLen == 0 && len(whenUpdateSet.fieldNames) == 0 {
 			list := append(ctx.columns, extra.columns...)
 
 			for _, name := range list {
+				if name == ctx.autoPrimaryKeyColumnName {
+					fieldHasPk = true
+				}
+
 				find := utils.Find(extra.duplicateKeyNames, name)
-				if find < 0 { // 排除 主键 字段
-					whenUpdateSet.fieldNames = append(whenUpdateSet.fieldNames, name)
+				if find < 0 { // 排除 冲突主键 字段
+					find = utils.Find(whenUpdateSet.excludeFieldNames, name)
+					if find < 0 { // 主动 排除 字段
+						whenUpdateSet.fieldNames = append(whenUpdateSet.fieldNames, name)
+					}
 				}
 			}
 		}
@@ -188,6 +215,7 @@ func (d *MysqlDialect) tableInsertGen() {
 		// 从上面分析可知，DUPLICATE KEY UPDATE 时，软删除字段不进行更新是最差方案，会出现 不符合预期情况。
 		// 软删除字段进行更新 时，如果 唯一索引设置正确，是完美执行；如果 唯一索引 错误，也可以达到 基本复合预期的效果。
 
+		// 1. 插入时model的 需要更新字段
 		for i, name := range whenUpdateSet.fieldNames {
 			if i > 0 {
 				query.WriteString(", ")
@@ -201,12 +229,24 @@ func (d *MysqlDialect) tableInsertGen() {
 			}
 		}
 
+		// 2. 额外附加的更新字段
 		for i, column := range whenUpdateSet.columns {
 			query.WriteString(d.escapeIdentifier(column) + " = ?")
 			if i < columnLen-1 {
 				query.WriteString(", ")
 			}
-			ctx.args = append(ctx.args, whenUpdateSet.columnValues[i].Value)
+			ctx.originalArgs = append(ctx.originalArgs, whenUpdateSet.columnValues[i].Value)
+		}
+
+		if ctx.returnAutoPrimaryKey == pkFetchReturn && ctx.autoPrimaryKeyColumnName != "" {
+			query.WriteString(", ")
+			query.WriteString(ctx.autoPrimaryKeyColumnName)
+			query.WriteString(" = LAST_INSERT_ID(")
+			if d.dbVersion >= MysqlVersion8_0_19 && fieldHasPk {
+				query.WriteString("new.")
+			}
+			query.WriteString(ctx.autoPrimaryKeyColumnName)
+			query.WriteString(")")
 		}
 		break
 	default:
@@ -231,6 +271,13 @@ func (d *MysqlDialect) tableDelGen() {
 		return
 	}
 
+	if !ctx.allowFullTableOp {
+		if whereStr == "" {
+			ctx.err = errors.New("禁止全表操作")
+			return
+		}
+	}
+
 	//  没有软删除 或者 跳过软删除 ，执行物理删除
 	if ctx.softDeleteType == softdelete.None || ctx.skipSoftDelete {
 		query.WriteString("DELETE FROM ")
@@ -242,9 +289,13 @@ func (d *MysqlDialect) tableDelGen() {
 		query.WriteString(" SET ")
 		ctx.genSetSqlBycolumnValues(d.escapeIdentifier)
 	}
-	query.WriteString(" WHERE ")
-	query.WriteString(whereStr)
-	ctx.args = append(ctx.args, args...)
+
+	if len(whereStr) > 0 {
+		query.WriteString(" WHERE ")
+		query.WriteString(whereStr)
+	}
+
+	ctx.originalArgs = append(ctx.originalArgs, args...)
 
 	query.WriteString(";")
 }
@@ -263,14 +314,24 @@ func (d *MysqlDialect) tableUpdateGen() {
 		return
 	}
 
+	if !ctx.allowFullTableOp {
+		if whereStr == "" {
+			ctx.err = errors.New("禁止全表操作")
+			return
+		}
+	}
+
 	query.WriteString("UPDATE ")
 	query.WriteString(d.escapeIdentifier(tableName))
 	query.WriteString(" SET ")
 	ctx.genSetSqlBycolumnValues(d.escapeIdentifier)
-	query.WriteString("WHERE ")
 
-	query.WriteString(whereStr)
-	ctx.args = append(ctx.args, args...)
+	if len(whereStr) > 0 {
+		query.WriteString(" WHERE ")
+		query.WriteString(whereStr)
+	}
+
+	ctx.originalArgs = append(ctx.originalArgs, args...)
 	query.WriteString(";")
 }
 
@@ -282,10 +343,16 @@ func (d *MysqlDialect) tableSelectGen() {
 	}
 	var query = d.ctx.query
 	tableName := ctx.tableName
-	whereStr, args, err := ctx.wb.toSql(d.parse)
+	whereStr, args, err := ctx.wb.toSql(d.parse, ctx.primaryKeyColumnNames...)
 	if err != nil {
 		ctx.err = err
 		return
+	}
+	if !ctx.allowFullTableOp {
+		if whereStr == "" {
+			ctx.err = errors.New("禁止全表操作")
+			return
+		}
 	}
 
 	query.WriteString("SELECT ")
@@ -293,9 +360,12 @@ func (d *MysqlDialect) tableSelectGen() {
 	query.WriteString(" FROM ")
 	query.WriteString(tableName)
 
-	query.WriteString(" WHERE ")
-	query.WriteString(whereStr)
-	ctx.args = append(ctx.args, args...)
+	if len(whereStr) > 0 {
+		query.WriteString(" WHERE ")
+		query.WriteString(whereStr)
+	}
+
+	ctx.originalArgs = append(ctx.originalArgs, args...)
 	query.WriteString(ctx.lastSql)
 	if ctx.limit != nil {
 		query.WriteString(" LIMIT ")
@@ -312,6 +382,8 @@ func (d *MysqlDialect) tableSelectGen() {
 func (d *MysqlDialect) parse(c Clause) (string, error) {
 	sb := strings.Builder{}
 	switch c.Type {
+	case Native:
+		sb.WriteString(c.query)
 	case Eq:
 		sb.WriteString(c.query + " = ?")
 	case Neq:
@@ -329,9 +401,14 @@ func (d *MysqlDialect) parse(c Clause) (string, error) {
 	case NotLike:
 		sb.WriteString(c.query + " NOT LIKE ?")
 	case In:
-		sb.WriteString(c.query + " IN (")
-		sb.WriteString(gen(len(c.args)))
-		sb.WriteString(")")
+		length := len(c.args)
+		if length == 0 {
+			sb.WriteString("1=0")
+		} else {
+			sb.WriteString(c.query + " IN (")
+			sb.WriteString(gen(length))
+			sb.WriteString(")")
+		}
 	case NotIn:
 		sb.WriteString(c.query + " NOT IN (")
 		sb.WriteString(gen(len(c.args)))
