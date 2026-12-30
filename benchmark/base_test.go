@@ -49,11 +49,33 @@ func (UserZero) TableName() string {
 	return "users"
 }
 
-const seededUsers = 50000
+const (
+	seededUsers = 50000
+	listRows    = 5000
+	listLimit   = 20
+	listAge     = 12
+)
 
 // rowID 把循环下标映射到预置行 id，范围 1..seededUsers。
 func rowID(i int) int64 {
 	return int64(i%seededUsers) + 1
+}
+
+type UserProfile struct {
+	UserId int64  `gorm:"column:user_id;primaryKey" xorm:"'user_id' pk"`
+	City   string `gorm:"column:city" xorm:"'city'"`
+}
+
+func (UserProfile) TableName() string { return "user_profiles" }
+
+func (UserProfile) TableConf() *ldb.TableConfContext {
+	return ldb.TableConf("user_profiles").PrimaryKeys("user_id")
+}
+
+type UserCity struct {
+	Id   int64  `gorm:"column:id"`
+	Name string `gorm:"column:name"`
+	City string `gorm:"column:city"`
 }
 
 func InsertUsers(count int, b *testing.B) {
@@ -104,7 +126,9 @@ func InsertUsersZero(count int, b *testing.B) {
 		users := make([]UserZero, 0, end-start)
 		for i := start; i < end; i++ {
 			users = append(users, UserZero{
-				Id: int64(i + 1), // ID从1开始
+				Id:   int64(i + 1), // ID从1开始
+				Name: "tom",
+				Age:  12,
 			})
 		}
 
@@ -113,8 +137,28 @@ func InsertUsersZero(count int, b *testing.B) {
 		}
 	}
 }
+func InsertProfiles(count int, b *testing.B) {
+	if count <= 0 {
+		return
+	}
+	const batchSize = 1000
+	for start := 0; start < count; start += batchSize {
+		end := start + batchSize
+		if end > count {
+			end = count
+		}
+		rows := make([]UserProfile, 0, end-start)
+		for i := start; i < end; i++ {
+			rows = append(rows, UserProfile{UserId: int64(i + 1), City: "hz"})
+		}
+		if err := GDB.Create(&rows).Error; err != nil {
+			b.Fatalf("batch profile insert failed: %v", err)
+		}
+	}
+}
+
 func CleanUsers(b *testing.B) {
-	_, err := ldb.Exec(DB, "TRUNCATE TABLE users")
+	_, err := ldb.Exec(DB, "TRUNCATE TABLE user_profiles, users")
 	if err != nil {
 		b.Fatalf("清理数据失败: %v", err)
 	}

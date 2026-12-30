@@ -9,42 +9,44 @@ import (
 )
 
 func setupTest_BenchmarkSelectNuller(b *testing.B) {
-	InsertUsers(1000, b)
+	InsertUsers(listRows, b)
 
 	b.Cleanup(func() {
 		CleanUsers(b)
 	})
-
 }
+
 func BenchmarkSelectNuller_ldb(b *testing.B) {
 	setupTest_BenchmarkSelectNuller(b)
 
 	b.ResetTimer()
 
-	// 执行b.N次（基准测试核心循环）
 	for i := 0; i < b.N; i++ {
-		_, err := ldb.List[User](DB, nil, ldb.E().AllowFullTableOp())
+		users, err := ldb.List[User](DB, ldb.W().Eq("age", listAge), ldb.E().OrderBy("id").Limit(listLimit))
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}
+		if len(users) != listLimit {
+			b.Fatalf("select failed: got %d rows", len(users))
+		}
 	}
-
 }
 
 func BenchmarkSelectNuller_gorm(b *testing.B) {
 	setupTest_BenchmarkSelectNuller(b)
 
-	var users []User
-
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		err := GDB.Find(&users).Error
+		var users []User
+		err := GDB.Where("age = ?", listAge).Order("id ASC").Limit(listLimit).Find(&users).Error
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}
+		if len(users) != listLimit {
+			b.Fatalf("select failed: got %d rows", len(users))
+		}
 	}
-
 }
 
 func BenchmarkSelectNuller_gormT(b *testing.B) {
@@ -54,26 +56,29 @@ func BenchmarkSelectNuller_gormT(b *testing.B) {
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		_, err := gorm.G[User](GDB).Find(ctx)
+		users, err := gorm.G[User](GDB).Where("age = ?", listAge).Order("id ASC").Limit(listLimit).Find(ctx)
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}
+		if len(users) != listLimit {
+			b.Fatalf("select failed: got %d rows", len(users))
+		}
 	}
-
 }
 
 func BenchmarkSelectNuller_xorm(b *testing.B) {
 	setupTest_BenchmarkSelectNuller(b)
 
-	var users []User
-
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		err := XDB.Find(&users)
+		var users []User
+		err := XDB.Where("age = ?", listAge).OrderBy("id ASC").Limit(listLimit).Find(&users)
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}
+		if len(users) != listLimit {
+			b.Fatalf("select failed: got %d rows", len(users))
+		}
 	}
-
 }

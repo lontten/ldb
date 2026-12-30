@@ -9,3 +9,9 @@ CREATE TABLE IF NOT EXISTS users
     day2       TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS user_profiles
+(
+    user_id INTEGER PRIMARY KEY REFERENCES users (id),
+    city    VARCHAR(50) NOT NULL
+);

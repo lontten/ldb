@@ -9,42 +9,44 @@ import (
 )
 
 func setupTest_BenchmarkSelect(b *testing.B) {
-	InsertUsersZero(1000, b)
+	InsertUsersZero(listRows, b)
 
 	b.Cleanup(func() {
 		CleanUsers(b)
 	})
-
 }
+
 func BenchmarkSelect_ldb(b *testing.B) {
 	setupTest_BenchmarkSelect(b)
 
 	b.ResetTimer()
 
-	// 执行b.N次（基准测试核心循环）
 	for i := 0; i < b.N; i++ {
-		_, err := ldb.List[UserZero](DB, nil, ldb.E().AllowFullTableOp())
+		users, err := ldb.List[UserZero](DB, ldb.W().Eq("age", listAge), ldb.E().OrderBy("id").Limit(listLimit))
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}
+		if len(users) != listLimit {
+			b.Fatalf("select failed: got %d rows", len(users))
+		}
 	}
-
 }
 
 func BenchmarkSelect_gorm(b *testing.B) {
 	setupTest_BenchmarkSelect(b)
 
-	var users []UserZero
-
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		err := GDB.Find(&users).Error
+		var users []UserZero
+		err := GDB.Where("age = ?", listAge).Order("id ASC").Limit(listLimit).Find(&users).Error
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}
+		if len(users) != listLimit {
+			b.Fatalf("select failed: got %d rows", len(users))
+		}
 	}
-
 }
 
 func BenchmarkSelect_gormT(b *testing.B) {
@@ -54,26 +56,29 @@ func BenchmarkSelect_gormT(b *testing.B) {
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		_, err := gorm.G[UserZero](GDB).Find(ctx)
+		users, err := gorm.G[UserZero](GDB).Where("age = ?", listAge).Order("id ASC").Limit(listLimit).Find(ctx)
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}
+		if len(users) != listLimit {
+			b.Fatalf("select failed: got %d rows", len(users))
+		}
 	}
-
 }
 
 func BenchmarkSelect_xorm(b *testing.B) {
 	setupTest_BenchmarkSelect(b)
 
-	var users []UserZero
-
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		err := XDB.Find(&users)
+		var users []UserZero
+		err := XDB.Where("age = ?", listAge).OrderBy("id ASC").Limit(listLimit).Find(&users)
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}
+		if len(users) != listLimit {
+			b.Fatalf("select failed: got %d rows", len(users))
+		}
 	}
-
 }
