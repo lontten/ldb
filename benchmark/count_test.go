@@ -72,7 +72,7 @@ func BenchmarkCount_xorm(b *testing.B) {
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		n, err := XDB.Where("age = ?", listAge).Count(&User{})
+		n, err := XDB.NoAutoCondition().Where("age = ?", listAge).Count(&User{})
 		if err != nil {
 			b.Fatalf("count failed: %v", err)
 		}

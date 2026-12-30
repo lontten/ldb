@@ -71,7 +71,7 @@ func BenchmarkFirst_xorm(b *testing.B) {
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		has, err := XDB.ID(rowID(i)).Get(&user)
+		has, err := XDB.NoAutoCondition().ID(rowID(i)).Get(&user)
 		if err != nil {
 			b.Fatalf("select failed: %v", err)
 		}

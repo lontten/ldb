@@ -6,7 +6,6 @@ import (
 
 	"github.com/lontten/ldb/v2"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 func setupTest_BenchmarkJoin(b *testing.B) {
@@ -70,17 +69,10 @@ func BenchmarkJoin_gormT(b *testing.B) {
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		rows, err := gorm.G[UserCity](GDB).
-			Table("users").
-			Select("users.id, users.name, user_profiles.city").
-			Joins(clause.InnerJoin.Association("user_profiles"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
-				db.Where("user_profiles.user_id = users.id")
-				return nil
-			}).
-			Where("users.age = ?", listAge).
-			Order("users.id ASC").
-			Limit(listLimit).
-			Find(ctx)
+		rows, err := gorm.G[UserCity](GDB).Raw(
+			"SELECT users.id, users.name, user_profiles.city FROM users JOIN user_profiles ON user_profiles.user_id = users.id WHERE users.age = ? ORDER BY users.id ASC LIMIT ?",
+			listAge, listLimit,
+		).Find(ctx)
 		if err != nil {
 			b.Fatalf("join failed: %v", err)
 		}

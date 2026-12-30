@@ -103,7 +103,7 @@ func BenchmarkTxReadUpdate_xorm(b *testing.B) {
 			b.Fatalf("begin failed: %v", err)
 		}
 		var user User
-		has, err := session.ID(id).Get(&user)
+		has, err := session.NoAutoCondition().ID(id).Get(&user)
 		if err != nil || !has {
 			_ = session.Rollback()
 			_ = session.Close()
