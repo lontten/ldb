@@ -18,7 +18,7 @@ type insertPkPtrUser struct {
 func (insertPkPtrUser) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 
 func TestInsertLastInsertId_ptrInt64(t *testing.T) {

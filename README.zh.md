@@ -90,7 +90,7 @@ type User struct {
 func (User) TableConf() *ldb.TableConfContext {
     return ldb.TableConf("t_user").
         PrimaryKeys("id").
-        AutoColumn("id")
+        FillBackAfterInsert("id")
 }
 
 // 用于 W().Model() 条件查询，仅非 nil 字段参与 WHERE

@@ -19,7 +19,7 @@ type User21 struct {
 func (User21) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 func TestFirst21_mysql(t *testing.T) {
 	as := assert.New(t)
@@ -48,7 +48,7 @@ type User22 struct {
 func (User22) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 func TestFirst22_mysql(t *testing.T) {
 	as := assert.New(t)
@@ -78,7 +78,7 @@ type User23 struct {
 func (User23) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 func TestFirst23_mysql(t *testing.T) {
 	as := assert.New(t)
@@ -108,7 +108,7 @@ type User24 struct {
 func (User24) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 func TestFirst24_mysql(t *testing.T) {
 	as := assert.New(t)
@@ -138,7 +138,7 @@ type User25 struct {
 func (User25) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 func TestFirst25_mysql(t *testing.T) {
 	as := assert.New(t)

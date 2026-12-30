@@ -22,7 +22,7 @@ type User struct {
 func (User) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 
 func TestInsert_mysql(t *testing.T) {

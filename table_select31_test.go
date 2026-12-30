@@ -16,7 +16,7 @@ type User31 struct {
 func (User31) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 func TestFirst31_mysql(t *testing.T) {
 	as := assert.New(t)

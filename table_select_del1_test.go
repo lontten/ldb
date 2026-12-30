@@ -18,7 +18,7 @@ type UserDel1 struct {
 func (UserDel1) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 func TestFirst_del1_mysql(t *testing.T) {
 	as := assert.New(t)

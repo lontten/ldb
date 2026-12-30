@@ -20,7 +20,7 @@ type insertPkRow struct {
 func (insertPkRow) TableConf() *TableConfContext {
 	return TableConf("t_insert_pk").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 
 type insertPkPtrRow struct {
@@ -31,7 +31,7 @@ type insertPkPtrRow struct {
 func (insertPkPtrRow) TableConf() *TableConfContext {
 	return TableConf("t_insert_pk").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 
 type insertPkChild struct {
@@ -43,7 +43,7 @@ type insertPkChild struct {
 func (insertPkChild) TableConf() *TableConfContext {
 	return TableConf("t_insert_pk_child").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 
 var insertPkNameSeq atomic.Int64

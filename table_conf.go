@@ -56,20 +56,21 @@ func (c *TableConfContext) PrimaryKeys(name ...string) *TableConfContext {
 	return c
 }
 
-// AutoColumn 会在数据库自动生成的字段
-// 例如：
-// 自增字段、虚拟列、计算列、默认值，等
-// 在insert时，可以设置返回这些字段
-func (c *TableConfContext) AutoColumn(name ...string) *TableConfContext {
+// FillBackAfterInsert 声明 Insert 之后要把数据库生成的值写回结构体的列。
+// 例如：自增字段、虚拟列、计算列、默认值等。
+// 这些列仍可由调用方写入；非零值会照常进入 INSERT / UPDATE。
+func (c *TableConfContext) FillBackAfterInsert(name ...string) *TableConfContext {
 	c.allAutoColumnName = name
 	c.initAutoPk()
 	return c
 }
 
-// AutoColumn 会在数据库自动生成的字段
-// 例如：
-// 自增字段、虚拟列、计算列、默认值，等
-// 在insert时，可以设置返回这些字段
+// Deprecated: use FillBackAfterInsert.
+func (c *TableConfContext) AutoColumn(name ...string) *TableConfContext {
+	return c.FillBackAfterInsert(name...)
+}
+
+// initAutoPk 根据主键和 FillBackAfterInsert 列，拆出自增主键与其余待回填列。
 func (c *TableConfContext) initAutoPk() {
 	if len(c.primaryKeyColumnNames) == 0 {
 		return

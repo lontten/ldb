@@ -20,7 +20,7 @@ type Ka struct {
 func (k Ka) TableConf() *TableConfContext {
 	return TableConf("t_ka").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 
 func TestQuery1_pg(t *testing.T) {
@@ -57,7 +57,7 @@ type UserNil2 struct {
 func (u UserNil2) TableConf() *TableConfContext {
 	return TableConf("t_user").
 		PrimaryKeys("id").
-		AutoColumn("id")
+		FillBackAfterInsert("id")
 }
 
 func TestQuery2_pg(t *testing.T) {
